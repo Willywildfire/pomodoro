@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pomodoro Cozy · Modo Animal Crossing</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="canela-esquerra.css" />
+</head>
+<body>
+  <main class="escena-pomodoro">
+    <!-- Barra superior -->
+    <header class="top-bar">
+      <div class="pill">🍃 Pomodoro Cozy</div>
+      <div class="pill" title="Tiempo total estudiado hoy">⏳ Hoy: <span id="hoy-tiempo">0h 00m</span></div>
+      <button id="btn-modo-ac" class="pill pill-active" type="button">🍃 Modo Animal Crossing</button>
+      <button id="btn-hoguera" class="pill pill-hoguera" type="button" title="Alternar iluminación cálida de noche">🔥 Hoguera</button>
+    </header>
+
+    <!-- Fons de l'habitació -->
+    <div class="habitacio-fons" aria-hidden="true">
+      <!-- Finestra esquerra (just darrere la Canela) -->
+      <div class="finestra">
+        <svg viewBox="0 0 420 310" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" class="sky-grad-stop-1" />
+              <stop offset="100%" class="sky-grad-stop-2" />
+            </linearGradient>
+          </defs>
+          <rect width="420" height="310" fill="url(#skyGrad)" />
+
+          <!-- Estrelles (visibles en modo Hoguera) -->
+          <g class="night-stars" fill="#fff7cc">
+            <circle cx="65" cy="45" r="2.5" />
+            <circle cx="145" cy="32" r="2" />
+            <circle cx="280" cy="42" r="2.8" />
+            <circle cx="355" cy="60" r="2" />
+            <circle cx="95" cy="88" r="1.8" />
+            <circle cx="320" cy="28" r="2.2" />
+          </g>
+
+          <!-- Turons suaus -->
+          <path d="M-20 235 Q105 180 230 235 T440 225 L440 310 L-20 310 Z" class="hill-back-fill" />
+          <path d="M-10 255 Q130 215 260 260 T440 245 L440 310 L-10 310 Z" class="hill-front-fill" />
+
+          <!-- Arbres arrodonits estil Animal Crossing -->
+          <rect x="86" y="185" width="16" height="65" rx="6" fill="#8b623c" />
+          <circle cx="94" cy="148" r="56" class="tree-dark-fill" />
+          <circle cx="74" cy="136" r="34" class="tree-light-fill" />
+          <circle cx="112" cy="128" r="8" fill="#f27d72" />
+          <circle cx="72" cy="158" r="7" fill="#f27d72" />
+
+          <rect x="314" y="192" width="16" height="62" rx="6" fill="#8b623c" />
+          <circle cx="322" cy="156" r="52" class="tree-light-fill" />
+          <circle cx="305" cy="145" r="30" class="tree-dark-fill" />
+
+          <!-- Raigs de sol diagonals -->
+          <polygon points="40,0 130,0 260,310 150,310" fill="#ffffff" class="sun-beams" />
+          <polygon points="180,0 240,0 370,310 300,310" fill="#ffffff" class="sun-beams" />
+
+          <!-- Creu de fusta de la finestra -->
+          <line x1="210" y1="0" x2="210" y2="310" stroke-width="12" class="window-frame-stroke" />
+          <line x1="0" y1="155" x2="420" y2="155" stroke-width="12" class="window-frame-stroke" />
+        </svg>
+      </div>
+
+      <!-- Moble baix a l'esquerra amb testet blanc -->
+      <div class="moble-esquerre">
+        <svg viewBox="0 0 210 155" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- Planta suculenta en test blanc -->
+          <ellipse cx="75" cy="42" rx="11" ry="22" transform="rotate(-24 75 42)" fill="#62b265" stroke="#458848" stroke-width="2.5" />
+          <ellipse cx="105" cy="42" rx="11" ry="22" transform="rotate(24 105 42)" fill="#62b265" stroke="#458848" stroke-width="2.5" />
+          <ellipse cx="90" cy="36" rx="10" ry="24" fill="#77c679" stroke="#458848" stroke-width="2.5" />
+          <rect x="68" y="54" width="44" height="34" rx="8" fill="#fbf9f2" stroke="#d5ccb8" stroke-width="3" />
+          <!-- Moble de fusta -->
+          <rect x="10" y="88" width="190" height="67" rx="10" fill="#a87c51" stroke="#6e4926" stroke-width="4" />
+          <rect x="22" y="100" width="166" height="44" rx="6" fill="#946a42" />
+        </svg>
+      </div>
+
+      <!-- Prestatgeria dreta amb figureta de mico, arxivadors i llibres -->
+      <div class="prestatgeria-dreta">
+        <svg viewBox="0 0 240 420" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- Figureta mico a dalt a l'esquerra -->
+          <circle cx="48" cy="44" r="11" fill="#8f643e" stroke="#5c3d22" stroke-width="3" />
+          <circle cx="94" cy="44" r="11" fill="#8f643e" stroke="#5c3d22" stroke-width="3" />
+          <circle cx="71" cy="46" r="22" fill="#9c7048" stroke="#5c3d22" stroke-width="3" />
+          <ellipse cx="71" cy="50" rx="15" ry="12" fill="#f3d6b1" />
+          <circle cx="65" cy="44" r="2.8" fill="#3a2818" />
+          <circle cx="77" cy="44" r="2.8" fill="#3a2818" />
+          <ellipse cx="71" cy="53" rx="4" ry="3" fill="#5c3d22" />
+
+          <!-- Test verd petit a dalt a la dreta -->
+          <ellipse cx="164" cy="32" rx="9" ry="18" transform="rotate(-18 164 32)" fill="#62b265" stroke="#458848" stroke-width="2.5" />
+          <ellipse cx="182" cy="32" rx="9" ry="18" transform="rotate(18 182 32)" fill="#77c679" stroke="#458848" stroke-width="2.5" />
+          <rect x="152" y="42" width="42" height="26" rx="6" fill="#569e5b" stroke="#3b743f" stroke-width="3" />
+
+          <!-- Estructura prestatgeria -->
+          <rect x="12" y="68" width="216" height="340" rx="12" fill="#9c7148" stroke="#6e4926" stroke-width="5" />
+          <!-- Prestatge superior -->
+          <rect x="26" y="84" width="188" height="145" rx="6" fill="#7c5634" />
+          <!-- Arxivadors -->
+          <rect x="38" y="102" width="32" height="127" rx="4" fill="#4f7eb0" stroke="#35587d" stroke-width="2.5" />
+          <circle cx="54" cy="212" r="4.5" fill="#e6eef7" />
+          <rect x="74" y="102" width="32" height="127" rx="4" fill="#76a5d1" stroke="#4b7399" stroke-width="2.5" />
+          <circle cx="90" cy="212" r="4.5" fill="#e6eef7" />
+          <rect x="110" y="102" width="32" height="127" rx="4" fill="#4f7eb0" stroke="#35587d" stroke-width="2.5" />
+          <circle cx="126" cy="212" r="4.5" fill="#e6eef7" />
+          <rect x="148" y="106" width="32" height="123" rx="4" transform="rotate(-4 148 106)" fill="#cf574e" stroke="#963932" stroke-width="2.5" />
+
+          <!-- Prestatge inferior -->
+          <rect x="26" y="245" width="188" height="145" rx="6" fill="#7c5634" />
+          <!-- Llibres -->
+          <rect x="42" y="274" width="28" height="116" rx="4" fill="#61a36b" stroke="#407548" stroke-width="2.5" />
+          <rect x="74" y="268" width="26" height="122" rx="4" fill="#f3ebd3" stroke="#bfb499" stroke-width="2.5" />
+          <rect x="104" y="278" width="28" height="112" rx="4" fill="#e3824f" stroke="#a6572e" stroke-width="2.5" />
+          <rect x="142" y="280" width="26" height="110" rx="4" transform="rotate(-11 142 280)" fill="#d65c54" stroke="#963932" stroke-width="2.5" />
+        </svg>
+      </div>
+
+      <!-- Escriptori -->
+      <div class="escriptori-fusta"></div>
+    </div>
+
+    <!-- CAPA 1: CANELA + CADIRA + LLIBRETA OBERTA + LLAPIS (A L'ESQUERRA) -->
+    <section id="canela-click" class="canela-personatge" title="Haz clic para hablar con Canela" aria-label="Canela estudiando en su escritorio">
+      <svg viewBox="0 0 340 350" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <!-- Patró de quadres de l'armilla verda de la Canela -->
+          <pattern id="canelaPlaid" width="16" height="16" patternUnits="userSpaceOnUse">
+            <rect width="16" height="16" fill="#4f9e59" />
+            <path d="M 16 0 L 0 0 0 16" fill="none" stroke="#85cc8c" stroke-width="1.5" opacity="0.65" />
+            <path d="M 8 0 L 8 16 M 0 8 L 16 8" fill="none" stroke="#2f6e37" stroke-width="1.2" opacity="0.55" />
+          </pattern>
+        </defs>
+
+        <!-- Respatller de la cadira d'escriptori -->
+        <rect x="64" y="152" width="212" height="136" rx="34" fill="#9c7248" stroke="#6e4926" stroke-width="5" />
+        <rect x="78" y="166" width="184" height="110" rx="24" fill="#ad8154" />
+
+        <g class="canela-body-anim">
+          <!-- Orelles esponjoses amb volum i ombra -->
+          <path d="M96 98 C45 122, 34 196, 68 218 C95 234, 114 186, 112 135 Z" fill="#f4d45c" stroke="#c89e28" stroke-width="4" />
+          <path d="M84 122 C56 144, 52 192, 72 206" stroke="#fff0a6" stroke-width="4" stroke-linecap="round" opacity="0.7" />
+
+          <path d="M244 98 C295 122, 306 196, 272 218 C245 234, 226 186, 228 135 Z" fill="#f4d45c" stroke="#c89e28" stroke-width="4" />
+          <path d="M256 122 C284 144, 288 192, 268 206" stroke="#fff0a6" stroke-width="4" stroke-linecap="round" opacity="0.7" />
+
+          <!-- Monyo superior (cuea) i cinta vermella -->
+          <path d="M142 46 C135 16, 162 8, 170 22 C178 8, 205 16, 198 46 Z" fill="#f9e27d" stroke="#c89e28" stroke-width="4" />
+          <rect x="148" y="44" width="44" height="13" rx="6.5" fill="#de4c44" stroke="#9e2c26" stroke-width="2.5" />
+          <circle cx="163" cy="56" r="4.5" fill="#f7cf52" stroke="#b88d1e" stroke-width="1.5" />
+          <circle cx="177" cy="56" r="4.5" fill="#f7cf52" stroke="#b88d1e" stroke-width="1.5" />
+
+          <!-- Cap arrodonit de la Canela -->
+          <path d="M94 116 C94 72, 132 54, 170 54 C208 54, 246 72, 246 116 C246 162, 214 184, 170 184 C126 184, 94 162, 94 116 Z" fill="#f9e27d" stroke="#c89e28" stroke-width="4" />
+
+          <!-- Serrell característic -->
+          <path d="M142 58 L156 76 L170 60 L184 76 L198 58" fill="#f9e27d" stroke="#c89e28" stroke-width="3" stroke-linejoin="round" />
+
+          <!-- Morro blanc/crema -->
+          <ellipse cx="170" cy="142" rx="44" ry="30" fill="#fffaf0" />
+
+          <!-- Galtes sonrosades -->
+          <ellipse cx="116" cy="134" rx="13" ry="9" fill="#f49c92" opacity="0.75" />
+          <ellipse cx="224" cy="134" rx="13" ry="9" fill="#f49c92" opacity="0.75" />
+
+          <!-- Ulls expressius -->
+          <g class="canela-eye">
+            <ellipse cx="134" cy="116" rx="9" ry="11.5" fill="#3a291d" />
+            <circle cx="131" cy="112" r="3.5" fill="#ffffff" />
+            <circle cx="137" cy="120" r="1.6" fill="#ffffff" />
+          </g>
+          <g class="canela-eye">
+            <ellipse cx="206" cy="116" rx="9" ry="11.5" fill="#3a291d" />
+            <circle cx="203" cy="112" r="3.5" fill="#ffffff" />
+            <circle cx="209" cy="120" r="1.6" fill="#ffffff" />
+          </g>
+
+          <!-- Nas i somriure tendre -->
+          <ellipse cx="170" cy="129" rx="8.5" ry="6" fill="#4a3323" />
+          <ellipse cx="168" cy="127" rx="3" ry="1.8" fill="#8c6d56" />
+          <path d="M156 143 Q163 151 170 143 Q177 151 184 143" stroke="#4a3323" stroke-width="3.2" stroke-linecap="round" fill="none" />
+
+          <!-- Cos amb armilla de quadres verds -->
+          <rect x="104" y="182" width="132" height="102" rx="22" fill="url(#canelaPlaid)" stroke="#336e3b" stroke-width="4" />
+          <!-- Coll de camisa blanca -->
+          <path d="M142 182 L170 216 L198 182 Z" fill="#ffffff" stroke="#d9d2c0" stroke-width="2" />
+          <!-- Llacet vermell -->
+          <polygon points="170,196 150,186 150,206" fill="#de4c44" stroke="#9e2c26" stroke-width="2" stroke-linejoin="round" />
+          <polygon points="170,196 190,186 190,206" fill="#de4c44" stroke="#9e2c26" stroke-width="2" stroke-linejoin="round" />
+          <circle cx="170" cy="196" r="6" fill="#c4372f" stroke="#9e2c26" stroke-width="2" />
+        </g>
+
+        <!-- Llibreta oberta sobre la taula -->
+        <path d="M62 288 L170 278 L278 288 L288 330 L170 320 L52 330 Z" fill="#2b6b5a" stroke="#1d4a3e" stroke-width="3.5" stroke-linejoin="round" />
+        <path d="M70 280 L170 270 L270 280 L278 320 L170 310 L62 320 Z" fill="#fcfaf2" stroke="#d4ccb8" stroke-width="2.5" stroke-linejoin="round" />
+        <line x1="170" y1="270" x2="170" y2="320" stroke="#bfb6a0" stroke-width="2.5" />
+        <!-- Línies d'apunts a la llibreta -->
+        <line x1="88" y1="290" x2="152" y2="286" stroke="#c8c0ac" stroke-width="2.5" stroke-linecap="round" />
+        <line x1="86" y1="301" x2="148" y2="297" stroke="#c8c0ac" stroke-width="2.5" stroke-linecap="round" />
+        <line x1="188" y1="286" x2="252" y2="290" stroke="#c8c0ac" stroke-width="2.5" stroke-linecap="round" />
+        <line x1="190" y1="297" x2="246" y2="301" stroke="#c8c0ac" stroke-width="2.5" stroke-linecap="round" />
+
+        <!-- Potetes grogues sobre la llibreta -->
+        <ellipse cx="114" cy="280" rx="20" ry="14" fill="#f9e27d" stroke="#c89e28" stroke-width="3.5" />
+        <ellipse cx="226" cy="280" rx="20" ry="14" fill="#f9e27d" stroke="#c89e28" stroke-width="3.5" />
+
+        <!-- Llapis groc amb goma rosa -->
+        <g transform="translate(194, 232) rotate(26)">
+          <rect x="0" y="0" width="9" height="44" rx="2" fill="#f5be49" stroke="#8c621c" stroke-width="2" />
+          <rect x="0" y="-7" width="9" height="8" rx="2" fill="#f28d8d" stroke="#8c621c" stroke-width="2" />
+          <polygon points="0,44 9,44 4.5,54" fill="#f5dec0" stroke="#8c621c" stroke-width="1.8" />
+          <polygon points="3,50 6,50 4.5,54" fill="#3a291d" />
+        </g>
+      </svg>
+    </section>
+
+    <!-- Llibres apilats al centre de l'escriptori (amb fulls visibles) -->
+    <div class="llibres-taula" aria-hidden="true">
+      <svg width="190" height="68" viewBox="0 0 190 68" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <!-- Llibre inferior blau -->
+        <rect x="8" y="34" width="174" height="28" rx="8" fill="#7aaad1" stroke="#476d8c" stroke-width="3.5" />
+        <rect x="22" y="40" width="152" height="16" rx="4" fill="#faf6ea" />
+        <line x1="28" y1="45" x2="168" y2="45" stroke="#d6ceb8" stroke-width="2" />
+        <line x1="28" y1="51" x2="168" y2="51" stroke="#d6ceb8" stroke-width="2" />
+        <!-- Llibre superior vermell -->
+        <rect x="22" y="8" width="146" height="26" rx="8" fill="#d95850" stroke="#8f322c" stroke-width="3.5" />
+        <rect x="34" y="14" width="126" height="14" rx="4" fill="#faf6ea" />
+        <line x1="40" y1="21" x2="154" y2="21" stroke="#d6ceb8" stroke-width="2" />
+      </svg>
+    </div>
+
+    <!-- Test de terracota amb planta de fulles rodones -->
+    <div class="planta-taula-centre" aria-hidden="true">
+      <svg width="115" height="145" viewBox="0 0 115 145" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M58 92 Q56 54 34 40" stroke="#498c4d" stroke-width="4" stroke-linecap="round" />
+        <path d="M58 92 Q62 46 82 32" stroke="#498c4d" stroke-width="4" stroke-linecap="round" />
+        <path d="M58 92 Q58 34 58 20" stroke="#498c4d" stroke-width="4" stroke-linecap="round" />
+        <ellipse cx="30" cy="38" rx="18" ry="13" transform="rotate(-22 30 38)" fill="#6ec270" stroke="#3f7d42" stroke-width="3" />
+        <ellipse cx="86" cy="30" rx="18" ry="13" transform="rotate(22 86 30)" fill="#6ec270" stroke="#3f7d42" stroke-width="3" />
+        <ellipse cx="58" cy="18" rx="16" ry="12" fill="#7fd181" stroke="#3f7d42" stroke-width="3" />
+        <ellipse cx="38" cy="64" rx="15" ry="11" transform="rotate(-15 38 64)" fill="#5cb05e" stroke="#3f7d42" stroke-width="3" />
+        <ellipse cx="78" cy="62" rx="15" ry="11" transform="rotate(15 78 62)" fill="#5cb05e" stroke="#3f7d42" stroke-width="3" />
+        <!-- Test terracota -->
+        <polygon points="30,90 86,90 79,140 37,140" fill="#cc774b" stroke="#8a4927" stroke-width="3.5" stroke-linejoin="round" />
+        <rect x="25" y="82" width="66" height="13" rx="5" fill="#dc8558" stroke="#8a4927" stroke-width="3.5" />
+      </svg>
+    </div>
+
+    <!-- Tassa verda amb la fulla d'Animal Crossing i vapor animat -->
+    <div class="tassa-animal-crossing" aria-hidden="true">
+      <svg width="110" height="110" viewBox="0 0 110 110" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <!-- Vapor calent -->
+        <path class="steam-1" d="M36 32 Q31 22 36 12" stroke="#ffffff" stroke-width="3" stroke-linecap="round" />
+        <path class="steam-2" d="M54 30 Q59 20 54 10" stroke="#ffffff" stroke-width="3" stroke-linecap="round" />
+        <!-- Nansa -->
+        <path d="M74 52 H88 C95 52 98 58 98 67 C98 76 95 82 88 82 H74" stroke="#3d7841" stroke-width="7" stroke-linecap="round" />
+        <path d="M74 52 H88 C95 52 98 58 98 67 C98 76 95 82 88 82 H74" stroke="#569e5b" stroke-width="3.5" stroke-linecap="round" />
+        <!-- Cos tassa -->
+        <rect x="18" y="42" width="58" height="58" rx="12" fill="#569e5b" stroke="#376e3b" stroke-width="3.5" />
+        <ellipse cx="47" cy="44" rx="26" ry="6" fill="#6b4428" stroke="#376e3b" stroke-width="2.5" />
+        <!-- Emblema fulla AC -->
+        <path d="M47 58 C38 58 34 66 36 74 C38 80 45 83 52 80 C58 77 60 69 57 62 C55 59 51 58 47 58 Z" fill="#eaf5e6" />
+        <path d="M41 76 L52 64" stroke="#569e5b" stroke-width="2.2" stroke-linecap="round" />
+      </svg>
+    </div>
+
+    <!-- Nota adhesiva groga -->
+    <div class="nota-adhesiva" aria-hidden="true">
+      <svg width="56" height="32" viewBox="0 0 56 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <polygon points="8,4 52,6 48,28 4,26" fill="#f7df74" stroke="#cbb042" stroke-width="2" />
+        <line x1="14" y1="13" x2="40" y2="14" stroke="#bfa236" stroke-width="2" stroke-linecap="round" />
+        <line x1="12" y1="20" x2="32" y2="21" stroke="#bfa236" stroke-width="2" stroke-linecap="round" />
+      </svg>
+    </div>
+
+    <!-- Halo de llum càlida del flexo -->
+    <div class="lamp-halo" aria-hidden="true"></div>
+
+    <!-- Flexo d'escriptori a la dreta -->
+    <div class="flexo-escriptori" aria-hidden="true">
+      <svg width="135" height="205" viewBox="0 0 135 205" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <!-- Base -->
+        <ellipse cx="86" cy="192" rx="34" ry="10" fill="#8f6239" stroke="#5c3d20" stroke-width="3.5" />
+        <!-- Braç articulat -->
+        <path d="M86 190 L108 112 L58 64" stroke="#b88454" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" />
+        <path d="M86 190 L108 112 L58 64" stroke="#5c3d20" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+        <circle cx="108" cy="112" r="7" fill="#d9a46c" stroke="#5c3d20" stroke-width="3" />
+        <!-- Bombeta -->
+        <circle cx="42" cy="84" r="10" fill="#fff3b0" stroke="#d4af37" stroke-width="2" />
+        <!-- Pantalla del llum -->
+        <path d="M24 78 L68 44 L80 60 L44 96 Z" fill="#d68c54" stroke="#5c3d20" stroke-width="3.5" stroke-linejoin="round" />
+      </svg>
+    </div>
+
+    <!-- CAPA 2: QUADRE DE DIÀLEG DE LA CANELA (A BAIX A L'ESQUERRA) -->
+    <section id="dialeg-box" class="canela-dialeg" title="Haz clic para ver otro consejo de Canela" aria-live="polite">
+      <span class="dialeg-nom">Canela 🍃</span>
+      <p id="dialeg-text">Tengo los apuntes listos y tu taza calentita. ¡Cuando quieras empezamos! 🍵</p>
+      <span class="dialeg-next">▼</span>
+    </section>
+
+    <!-- CAPA 3: TARGETA DEL TEMPORITZADOR POMODORO (A LA DRETA) -->
+    <section class="pomodoro-card" aria-label="Temporizador Pomodoro">
+      <div class="tabs">
+        <button id="tab-estudio" class="tab active" type="button">📖 ESTUDIO</button>
+        <button id="tab-descanso" class="tab" type="button">🌙 DESCANSO</button>
+      </div>
+
+      <div id="timer-display" class="timer-display">25:00</div>
+
+      <div class="progress-track">
+        <div id="progress-fill" class="progress-fill"></div>
+      </div>
+
+      <p class="bloque-info">
+        <span id="bloque-titulo" class="bloque-titulo" title="Haz clic para cambiar el nombre del bloque">Bloque 1 · Anatomía</span>
+        <span id="badge-config" class="badge-config">25/5 min</span>
+      </p>
+
+      <div class="config-row">
+        <label>
+          <span>Estudio (min)</span>
+          <input id="input-estudio" type="number" min="1" max="120" value="25" />
+        </label>
+        <label>
+          <span>Descanso (min)</span>
+          <input id="input-descanso" type="number" min="1" max="60" value="5" />
+        </label>
+        <button id="btn-aplicar" class="btn btn-green" type="button">Aplicar</button>
+      </div>
+
+      <div class="controls-row">
+        <button id="btn-iniciar" class="btn btn-green" type="button">▶ Iniciar</button>
+        <button id="btn-reiniciar" class="btn btn-sand" type="button">↻ Reiniciar</button>
+        <button id="btn-saltar" class="btn btn-ghost" type="button">⏭ Saltar</button>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
