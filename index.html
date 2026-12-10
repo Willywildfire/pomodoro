@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Pomodoro Cozy · Modo Animal Crossing</title>
+  <title>Pomodoro Cozy · Canela & Bella</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
@@ -16,13 +16,19 @@
     <header class="top-bar">
       <div class="pill">🍃 Pomodoro Cozy</div>
       <div class="pill" title="Tiempo total estudiado hoy">⏳ Hoy: <span id="hoy-tiempo">0h 00m</span></div>
-      <button id="btn-modo-ac" class="pill pill-active" type="button">🍃 Modo Animal Crossing</button>
+
+      <!-- Selector de personatge: Canela o Bella (Shih Tzu) -->
+      <div class="personatge-switcher" role="group" aria-label="Elegir compañera de estudio">
+        <button id="btn-char-canela" class="char-btn active" data-char="canela" type="button">🍃 Canela</button>
+        <button id="btn-char-bella" class="char-btn" data-char="bella" type="button">🐶 Bella</button>
+      </div>
+
       <button id="btn-hoguera" class="pill pill-hoguera" type="button" title="Alternar iluminación cálida de noche">🔥 Hoguera</button>
     </header>
 
     <!-- Fons de l'habitació -->
     <div class="habitacio-fons" aria-hidden="true">
-      <!-- Finestra esquerra (just darrere la Canela) -->
+      <!-- Finestra esquerra (just darrere el personatge) -->
       <div class="finestra">
         <svg viewBox="0 0 420 310" fill="none" xmlns="http://www.w3.org/2000/svg">
           <defs>
@@ -126,11 +132,12 @@
       <div class="escriptori-fusta"></div>
     </div>
 
-    <!-- CAPA 1: CANELA + CADIRA + LLIBRETA OBERTA + LLAPIS (A L'ESQUERRA) -->
-    <section id="canela-click" class="canela-personatge" title="Haz clic para hablar con Canela" aria-label="Canela estudiando en su escritorio">
-      <svg viewBox="0 0 340 350" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <!-- CAPA 1: PERSONATGE A L'ESQUERRA (CANELA O BELLA SHIH TZU) -->
+    <section id="canela-click" class="canela-personatge" title="Haz clic para hablar con tu compañera" aria-label="Compañera de estudio en su escritorio">
+
+      <!-- PERSONATGE A: CANELA (Animal Crossing) -->
+      <svg id="svg-canela" class="personatge-svg" viewBox="0 0 340 350" fill="none" xmlns="http://www.w3.org/2000/svg">
         <defs>
-          <!-- Patró de quadres de l'armilla verda de la Canela -->
           <pattern id="canelaPlaid" width="16" height="16" patternUnits="userSpaceOnUse">
             <rect width="16" height="16" fill="#4f9e59" />
             <path d="M 16 0 L 0 0 0 16" fill="none" stroke="#85cc8c" stroke-width="1.5" opacity="0.65" />
@@ -138,38 +145,33 @@
           </pattern>
         </defs>
 
-        <!-- Respatller de la cadira d'escriptori -->
+        <!-- Respatller de la cadira -->
         <rect x="64" y="152" width="212" height="136" rx="34" fill="#9c7248" stroke="#6e4926" stroke-width="5" />
         <rect x="78" y="166" width="184" height="110" rx="24" fill="#ad8154" />
 
         <g class="canela-body-anim">
-          <!-- Orelles esponjoses amb volum i ombra -->
+          <!-- Orelles -->
           <path d="M96 98 C45 122, 34 196, 68 218 C95 234, 114 186, 112 135 Z" fill="#f4d45c" stroke="#c89e28" stroke-width="4" />
           <path d="M84 122 C56 144, 52 192, 72 206" stroke="#fff0a6" stroke-width="4" stroke-linecap="round" opacity="0.7" />
-
           <path d="M244 98 C295 122, 306 196, 272 218 C245 234, 226 186, 228 135 Z" fill="#f4d45c" stroke="#c89e28" stroke-width="4" />
           <path d="M256 122 C284 144, 288 192, 268 206" stroke="#fff0a6" stroke-width="4" stroke-linecap="round" opacity="0.7" />
 
-          <!-- Monyo superior (cuea) i cinta vermella -->
+          <!-- Monyo superior i cinta vermella -->
           <path d="M142 46 C135 16, 162 8, 170 22 C178 8, 205 16, 198 46 Z" fill="#f9e27d" stroke="#c89e28" stroke-width="4" />
           <rect x="148" y="44" width="44" height="13" rx="6.5" fill="#de4c44" stroke="#9e2c26" stroke-width="2.5" />
           <circle cx="163" cy="56" r="4.5" fill="#f7cf52" stroke="#b88d1e" stroke-width="1.5" />
           <circle cx="177" cy="56" r="4.5" fill="#f7cf52" stroke="#b88d1e" stroke-width="1.5" />
 
-          <!-- Cap arrodonit de la Canela -->
+          <!-- Cap -->
           <path d="M94 116 C94 72, 132 54, 170 54 C208 54, 246 72, 246 116 C246 162, 214 184, 170 184 C126 184, 94 162, 94 116 Z" fill="#f9e27d" stroke="#c89e28" stroke-width="4" />
-
-          <!-- Serrell característic -->
           <path d="M142 58 L156 76 L170 60 L184 76 L198 58" fill="#f9e27d" stroke="#c89e28" stroke-width="3" stroke-linejoin="round" />
 
-          <!-- Morro blanc/crema -->
+          <!-- Morro i galtes -->
           <ellipse cx="170" cy="142" rx="44" ry="30" fill="#fffaf0" />
-
-          <!-- Galtes sonrosades -->
           <ellipse cx="116" cy="134" rx="13" ry="9" fill="#f49c92" opacity="0.75" />
           <ellipse cx="224" cy="134" rx="13" ry="9" fill="#f49c92" opacity="0.75" />
 
-          <!-- Ulls expressius -->
+          <!-- Ulls -->
           <g class="canela-eye">
             <ellipse cx="134" cy="116" rx="9" ry="11.5" fill="#3a291d" />
             <circle cx="131" cy="112" r="3.5" fill="#ffffff" />
@@ -181,36 +183,31 @@
             <circle cx="209" cy="120" r="1.6" fill="#ffffff" />
           </g>
 
-          <!-- Nas i somriure tendre -->
+          <!-- Nas i somriure -->
           <ellipse cx="170" cy="129" rx="8.5" ry="6" fill="#4a3323" />
           <ellipse cx="168" cy="127" rx="3" ry="1.8" fill="#8c6d56" />
           <path d="M156 143 Q163 151 170 143 Q177 151 184 143" stroke="#4a3323" stroke-width="3.2" stroke-linecap="round" fill="none" />
 
-          <!-- Cos amb armilla de quadres verds -->
+          <!-- Armilla verda -->
           <rect x="104" y="182" width="132" height="102" rx="22" fill="url(#canelaPlaid)" stroke="#336e3b" stroke-width="4" />
-          <!-- Coll de camisa blanca -->
           <path d="M142 182 L170 216 L198 182 Z" fill="#ffffff" stroke="#d9d2c0" stroke-width="2" />
-          <!-- Llacet vermell -->
           <polygon points="170,196 150,186 150,206" fill="#de4c44" stroke="#9e2c26" stroke-width="2" stroke-linejoin="round" />
           <polygon points="170,196 190,186 190,206" fill="#de4c44" stroke="#9e2c26" stroke-width="2" stroke-linejoin="round" />
           <circle cx="170" cy="196" r="6" fill="#c4372f" stroke="#9e2c26" stroke-width="2" />
         </g>
 
-        <!-- Llibreta oberta sobre la taula -->
+        <!-- Llibreta oberta -->
         <path d="M62 288 L170 278 L278 288 L288 330 L170 320 L52 330 Z" fill="#2b6b5a" stroke="#1d4a3e" stroke-width="3.5" stroke-linejoin="round" />
         <path d="M70 280 L170 270 L270 280 L278 320 L170 310 L62 320 Z" fill="#fcfaf2" stroke="#d4ccb8" stroke-width="2.5" stroke-linejoin="round" />
         <line x1="170" y1="270" x2="170" y2="320" stroke="#bfb6a0" stroke-width="2.5" />
-        <!-- Línies d'apunts a la llibreta -->
         <line x1="88" y1="290" x2="152" y2="286" stroke="#c8c0ac" stroke-width="2.5" stroke-linecap="round" />
         <line x1="86" y1="301" x2="148" y2="297" stroke="#c8c0ac" stroke-width="2.5" stroke-linecap="round" />
         <line x1="188" y1="286" x2="252" y2="290" stroke="#c8c0ac" stroke-width="2.5" stroke-linecap="round" />
         <line x1="190" y1="297" x2="246" y2="301" stroke="#c8c0ac" stroke-width="2.5" stroke-linecap="round" />
 
-        <!-- Potetes grogues sobre la llibreta -->
+        <!-- Potetes i llapis -->
         <ellipse cx="114" cy="280" rx="20" ry="14" fill="#f9e27d" stroke="#c89e28" stroke-width="3.5" />
         <ellipse cx="226" cy="280" rx="20" ry="14" fill="#f9e27d" stroke="#c89e28" stroke-width="3.5" />
-
-        <!-- Llapis groc amb goma rosa -->
         <g transform="translate(194, 232) rotate(26)">
           <rect x="0" y="0" width="9" height="44" rx="2" fill="#f5be49" stroke="#8c621c" stroke-width="2" />
           <rect x="0" y="-7" width="9" height="8" rx="2" fill="#f28d8d" stroke="#8c621c" stroke-width="2" />
@@ -218,17 +215,129 @@
           <polygon points="3,50 6,50 4.5,54" fill="#3a291d" />
         </g>
       </svg>
+
+      <!-- PERSONATGE B: BELLA (Gosset Shih Tzu adorable amb cueta i llacet rosa) -->
+      <svg id="svg-bella" class="personatge-svg hidden" viewBox="0 0 340 350" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <!-- Patró de jersei de punt rosa pastel -->
+          <pattern id="bellaKnit" width="14" height="14" patternUnits="userSpaceOnUse">
+            <rect width="14" height="14" fill="#eb8a9e" />
+            <path d="M3 3 L7 8 L11 3" fill="none" stroke="#f7b2c0" stroke-width="1.6" stroke-linecap="round" />
+            <path d="M3 10 L7 15 L11 10" fill="none" stroke="#cf677c" stroke-width="1.4" stroke-linecap="round" />
+          </pattern>
+        </defs>
+
+        <!-- Respatller de la cadira -->
+        <rect x="64" y="152" width="212" height="136" rx="34" fill="#9c7248" stroke="#6e4926" stroke-width="5" />
+        <rect x="78" y="166" width="184" height="110" rx="24" fill="#ad8154" />
+
+        <g class="canela-body-anim">
+          <!-- Orelles caigudes i peludes de Shih Tzu (castany caramel) -->
+          <g class="bella-ears-anim">
+            <path d="M98 92 C52 108, 36 168, 52 198 C58 208, 68 202, 74 208 C82 214, 92 204, 98 206 C112 206, 114 156, 110 120 Z" fill="#a66c3e" stroke="#6e4120" stroke-width="4" stroke-linejoin="round" />
+            <path d="M84 114 C62 134, 54 172, 64 190" stroke="#c78d5d" stroke-width="4" stroke-linecap="round" opacity="0.75" />
+
+            <path d="M242 92 C288 108, 304 168, 288 198 C282 208, 272 202, 266 208 C258 214, 248 204, 242 206 C228 206, 226 156, 230 120 Z" fill="#a66c3e" stroke="#6e4120" stroke-width="4" stroke-linejoin="round" />
+            <path d="M256 114 C278 134, 286 172, 276 190" stroke="#c78d5d" stroke-width="4" stroke-linecap="round" opacity="0.75" />
+          </g>
+
+          <!-- Cueta esponjosa superior de Shih Tzu (topknot) -->
+          <path d="M144 48 C134 22, 152 10, 170 20 C188 10, 206 22, 196 48 Z" fill="#fffaf2" stroke="#b59f84" stroke-width="3.8" stroke-linejoin="round" />
+          <path d="M162 24 Q170 36 178 24" stroke="#dfd3c3" stroke-width="2.5" stroke-linecap="round" />
+
+          <!-- Llacet rosa pastel al cap de la Bella -->
+          <path d="M170 48 C154 34, 140 42, 144 54 C148 64, 162 56, 170 50 Z" fill="#f4728c" stroke="#a83c53" stroke-width="2.8" stroke-linejoin="round" />
+          <path d="M170 48 C186 34, 200 42, 196 54 C192 64, 178 56, 170 50 Z" fill="#f4728c" stroke="#a83c53" stroke-width="2.8" stroke-linejoin="round" />
+          <circle cx="170" cy="49" r="6.5" fill="#ffd166" stroke="#a83c53" stroke-width="2.5" />
+
+          <!-- Cap rodonet i pelut estil crisantem (típica carona de Shih Tzu) -->
+          <path d="M96 114 C94 74, 130 52, 170 52 C210 52, 246 74, 244 114 C254 126, 252 146, 240 156 C234 176, 204 186, 170 186 C136 186, 106 176, 100 156 C88 146, 86 126, 96 114 Z" fill="#fffaf2" stroke="#b59f84" stroke-width="4" stroke-linejoin="round" />
+
+          <!-- Taques castanyes simètriques als ulls (patró clàssic de Shih Tzu) -->
+          <path d="M104 106 C106 78, 134 68, 152 84 C162 96, 158 124, 142 132 C122 140, 102 128, 104 106 Z" fill="#a66c3e" />
+          <path d="M236 106 C234 78, 206 68, 188 84 C178 96, 182 124, 198 132 C218 140, 238 128, 236 106 Z" fill="#a66c3e" />
+
+          <!-- Floc blanc al mig del front -->
+          <path d="M158 62 Q170 76 182 62" stroke="#d9cbb8" stroke-width="2.5" stroke-linecap="round" />
+
+          <!-- Galtes sonrosades -->
+          <ellipse cx="114" cy="140" rx="13" ry="8.5" fill="#f799a8" opacity="0.8" />
+          <ellipse cx="226" cy="140" rx="13" ry="8.5" fill="#f799a8" opacity="0.8" />
+
+          <!-- Ulls grans i tendres de cadell Shih Tzu -->
+          <g class="bella-eye">
+            <ellipse cx="134" cy="116" rx="10.5" ry="12.5" fill="#2b1b12" />
+            <circle cx="130.5" cy="111.5" r="4" fill="#ffffff" />
+            <circle cx="138" cy="120.5" r="1.8" fill="#ffffff" />
+            <path d="M122 110 L118 107" stroke="#2b1b12" stroke-width="2.5" stroke-linecap="round" />
+          </g>
+          <g class="bella-eye">
+            <ellipse cx="206" cy="116" rx="10.5" ry="12.5" fill="#2b1b12" />
+            <circle cx="202.5" cy="111.5" r="4" fill="#ffffff" />
+            <circle cx="210" cy="120.5" r="1.8" fill="#ffffff" />
+            <path d="M218 110 L222 107" stroke="#2b1b12" stroke-width="2.5" stroke-linecap="round" />
+          </g>
+
+          <!-- Morro pelut ("bigotet" esponjós de Shih Tzu) -->
+          <ellipse cx="155" cy="147" rx="22" ry="15" fill="#ffffff" stroke="#cfc2b0" stroke-width="2.5" />
+          <ellipse cx="185" cy="147" rx="22" ry="15" fill="#ffffff" stroke="#cfc2b0" stroke-width="2.5" />
+          <ellipse cx="170" cy="144" rx="28" ry="16" fill="#ffffff" />
+
+          <!-- Nas de botó i llengüeta rosa adorable -->
+          <ellipse cx="170" cy="133" rx="9" ry="6.5" fill="#332219" />
+          <ellipse cx="167.5" cy="131" rx="3.2" ry="1.8" fill="#7a6254" />
+          <!-- Llengüeta -->
+          <path d="M164 150 C164 161, 176 161, 176 150 Z" fill="#f58296" stroke="#b84b60" stroke-width="2" />
+          <!-- Somriure -->
+          <path d="M155 147 Q162.5 154 170 147 Q177.5 154 185 147" stroke="#4a3323" stroke-width="3" stroke-linecap="round" fill="none" />
+
+          <!-- Jersei de punt rosa pastel -->
+          <rect x="104" y="184" width="132" height="100" rx="24" fill="url(#bellaKnit)" stroke="#a8495d" stroke-width="4" />
+          <!-- Coll crema suau -->
+          <path d="M136 184 Q170 212 204 184" fill="#fff8ee" stroke="#c9b89e" stroke-width="3" stroke-linejoin="round" />
+          <!-- Xapa de petjada daurada al coll -->
+          <circle cx="170" cy="204" r="9" fill="#ffd166" stroke="#b8861e" stroke-width="2.2" />
+          <circle cx="170" cy="205.5" r="3.2" fill="#8f5d14" />
+          <circle cx="166.5" cy="201" r="1.5" fill="#8f5d14" />
+          <circle cx="170" cy="199.8" r="1.5" fill="#8f5d14" />
+          <circle cx="173.5" cy="201" r="1.5" fill="#8f5d14" />
+        </g>
+
+        <!-- Llibreta oberta sobre la taula -->
+        <path d="M62 288 L170 278 L278 288 L288 330 L170 320 L52 330 Z" fill="#7d5278" stroke="#52324e" stroke-width="3.5" stroke-linejoin="round" />
+        <path d="M70 280 L170 270 L270 280 L278 320 L170 310 L62 320 Z" fill="#fcfaf2" stroke="#d4ccb8" stroke-width="2.5" stroke-linejoin="round" />
+        <line x1="170" y1="270" x2="170" y2="320" stroke="#bfb6a0" stroke-width="2.5" />
+        <line x1="88" y1="290" x2="152" y2="286" stroke="#c8c0ac" stroke-width="2.5" stroke-linecap="round" />
+        <line x1="86" y1="301" x2="148" y2="297" stroke="#c8c0ac" stroke-width="2.5" stroke-linecap="round" />
+        <line x1="188" y1="286" x2="252" y2="290" stroke="#c8c0ac" stroke-width="2.5" stroke-linecap="round" />
+        <line x1="190" y1="297" x2="246" y2="301" stroke="#c8c0ac" stroke-width="2.5" stroke-linecap="round" />
+
+        <!-- Potetes peludes blanques de Shih Tzu sobre la llibreta -->
+        <ellipse cx="114" cy="280" rx="21" ry="14.5" fill="#fffaf2" stroke="#b59f84" stroke-width="3.5" />
+        <line x1="108" y1="286" x2="108" y2="293" stroke="#b59f84" stroke-width="2.2" stroke-linecap="round" />
+        <line x1="119" y1="286" x2="119" y2="293" stroke="#b59f84" stroke-width="2.2" stroke-linecap="round" />
+
+        <ellipse cx="226" cy="280" rx="21" ry="14.5" fill="#fffaf2" stroke="#b59f84" stroke-width="3.5" />
+        <line x1="221" y1="286" x2="221" y2="293" stroke="#b59f84" stroke-width="2.2" stroke-linecap="round" />
+        <line x1="232" y1="286" x2="232" y2="293" stroke="#b59f84" stroke-width="2.2" stroke-linecap="round" />
+
+        <!-- Llapis rosa pastel -->
+        <g transform="translate(194, 232) rotate(26)">
+          <rect x="0" y="0" width="9" height="44" rx="2" fill="#f48ca0" stroke="#9e3e52" stroke-width="2" />
+          <rect x="0" y="-7" width="9" height="8" rx="2" fill="#fff3b0" stroke="#9e3e52" stroke-width="2" />
+          <polygon points="0,44 9,44 4.5,54" fill="#f5dec0" stroke="#9e3e52" stroke-width="1.8" />
+          <polygon points="3,50 6,50 4.5,54" fill="#3a291d" />
+        </g>
+      </svg>
     </section>
 
-    <!-- Llibres apilats al centre de l'escriptori (amb fulls visibles) -->
+    <!-- Llibres apilats al centre de l'escriptori -->
     <div class="llibres-taula" aria-hidden="true">
       <svg width="190" height="68" viewBox="0 0 190 68" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <!-- Llibre inferior blau -->
         <rect x="8" y="34" width="174" height="28" rx="8" fill="#7aaad1" stroke="#476d8c" stroke-width="3.5" />
         <rect x="22" y="40" width="152" height="16" rx="4" fill="#faf6ea" />
         <line x1="28" y1="45" x2="168" y2="45" stroke="#d6ceb8" stroke-width="2" />
         <line x1="28" y1="51" x2="168" y2="51" stroke="#d6ceb8" stroke-width="2" />
-        <!-- Llibre superior vermell -->
         <rect x="22" y="8" width="146" height="26" rx="8" fill="#d95850" stroke="#8f322c" stroke-width="3.5" />
         <rect x="34" y="14" width="126" height="14" rx="4" fill="#faf6ea" />
         <line x1="40" y1="21" x2="154" y2="21" stroke="#d6ceb8" stroke-width="2" />
@@ -246,7 +355,6 @@
         <ellipse cx="58" cy="18" rx="16" ry="12" fill="#7fd181" stroke="#3f7d42" stroke-width="3" />
         <ellipse cx="38" cy="64" rx="15" ry="11" transform="rotate(-15 38 64)" fill="#5cb05e" stroke="#3f7d42" stroke-width="3" />
         <ellipse cx="78" cy="62" rx="15" ry="11" transform="rotate(15 78 62)" fill="#5cb05e" stroke="#3f7d42" stroke-width="3" />
-        <!-- Test terracota -->
         <polygon points="30,90 86,90 79,140 37,140" fill="#cc774b" stroke="#8a4927" stroke-width="3.5" stroke-linejoin="round" />
         <rect x="25" y="82" width="66" height="13" rx="5" fill="#dc8558" stroke="#8a4927" stroke-width="3.5" />
       </svg>
@@ -255,16 +363,12 @@
     <!-- Tassa verda amb la fulla d'Animal Crossing i vapor animat -->
     <div class="tassa-animal-crossing" aria-hidden="true">
       <svg width="110" height="110" viewBox="0 0 110 110" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <!-- Vapor calent -->
         <path class="steam-1" d="M36 32 Q31 22 36 12" stroke="#ffffff" stroke-width="3" stroke-linecap="round" />
         <path class="steam-2" d="M54 30 Q59 20 54 10" stroke="#ffffff" stroke-width="3" stroke-linecap="round" />
-        <!-- Nansa -->
         <path d="M74 52 H88 C95 52 98 58 98 67 C98 76 95 82 88 82 H74" stroke="#3d7841" stroke-width="7" stroke-linecap="round" />
         <path d="M74 52 H88 C95 52 98 58 98 67 C98 76 95 82 88 82 H74" stroke="#569e5b" stroke-width="3.5" stroke-linecap="round" />
-        <!-- Cos tassa -->
         <rect x="18" y="42" width="58" height="58" rx="12" fill="#569e5b" stroke="#376e3b" stroke-width="3.5" />
         <ellipse cx="47" cy="44" rx="26" ry="6" fill="#6b4428" stroke="#376e3b" stroke-width="2.5" />
-        <!-- Emblema fulla AC -->
         <path d="M47 58 C38 58 34 66 36 74 C38 80 45 83 52 80 C58 77 60 69 57 62 C55 59 51 58 47 58 Z" fill="#eaf5e6" />
         <path d="M41 76 L52 64" stroke="#569e5b" stroke-width="2.2" stroke-linecap="round" />
       </svg>
@@ -285,22 +389,18 @@
     <!-- Flexo d'escriptori a la dreta -->
     <div class="flexo-escriptori" aria-hidden="true">
       <svg width="135" height="205" viewBox="0 0 135 205" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <!-- Base -->
         <ellipse cx="86" cy="192" rx="34" ry="10" fill="#8f6239" stroke="#5c3d20" stroke-width="3.5" />
-        <!-- Braç articulat -->
         <path d="M86 190 L108 112 L58 64" stroke="#b88454" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" />
         <path d="M86 190 L108 112 L58 64" stroke="#5c3d20" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
         <circle cx="108" cy="112" r="7" fill="#d9a46c" stroke="#5c3d20" stroke-width="3" />
-        <!-- Bombeta -->
         <circle cx="42" cy="84" r="10" fill="#fff3b0" stroke="#d4af37" stroke-width="2" />
-        <!-- Pantalla del llum -->
         <path d="M24 78 L68 44 L80 60 L44 96 Z" fill="#d68c54" stroke="#5c3d20" stroke-width="3.5" stroke-linejoin="round" />
       </svg>
     </div>
 
-    <!-- CAPA 2: QUADRE DE DIÀLEG DE LA CANELA (A BAIX A L'ESQUERRA) -->
-    <section id="dialeg-box" class="canela-dialeg" title="Haz clic para ver otro consejo de Canela" aria-live="polite">
-      <span class="dialeg-nom">Canela 🍃</span>
+    <!-- CAPA 2: QUADRE DE DIÀLEG DEL PERSONATGE (A BAIX A L'ESQUERRA) -->
+    <section id="dialeg-box" class="canela-dialeg" title="Haz clic para ver otro consejo" aria-live="polite">
+      <span id="dialeg-nom" class="dialeg-nom">Canela 🍃</span>
       <p id="dialeg-text">Tengo los apuntes listos y tu taza calentita. ¡Cuando quieras empezamos! 🍵</p>
       <span class="dialeg-next">▼</span>
     </section>

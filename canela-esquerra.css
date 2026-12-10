@@ -1,5 +1,5 @@
 /* ==========================================================================
-   LAYOUT: Canela a l'esquerra + Temporitzador Pomodoro a la dreta
+   LAYOUT: Personatge (Canela / Bella) a l'esquerra + Pomodoro a la dreta
    ========================================================================== */
 
 .escena-pomodoro {
@@ -11,7 +11,7 @@
   user-select: none;
 }
 
-/* 1. Canela + cadira + llibreta oberta (posicionada a l'esquerra, davant la finestra) */
+/* 1. Contenidor del personatge + cadira + llibreta oberta (a l'esquerra, davant la finestra) */
 .canela-personatge {
   position: absolute;
   left: 23%;
@@ -27,7 +27,32 @@
   transform: translateX(-50%) scale(1.02);
 }
 
-/* 2. Quadre de diàleg estil Animal Crossing (alineat sota la Canela a l'esquerra) */
+.personatge-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.personatge-svg.hidden {
+  display: none;
+}
+
+@keyframes charPopIn {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.personatge-svg.active-pop {
+  animation: charPopIn 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* 2. Quadre de diàleg estil Animal Crossing (alineat sota el personatge a l'esquerra) */
 .canela-dialeg {
   position: absolute;
   left: 4.5%;
@@ -36,7 +61,7 @@
   z-index: 9;
 }
 
-/* 3. Targeta del temporitzador Pomodoro (desplaçada a la meitat dreta sense tapar-la) */
+/* 3. Targeta del temporitzador Pomodoro (desplaçada a la meitat dreta sense tapar-lo) */
 .pomodoro-card {
   position: absolute;
   right: 7.5%;
