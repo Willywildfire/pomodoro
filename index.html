@@ -2,7 +2,10 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Pomodoro Cozy" />
   <title>Pomodoro Cozy · Canela & Bella</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -17,18 +20,30 @@
       <div class="pill">🍃 Pomodoro Cozy</div>
       <div class="pill" title="Tiempo total estudiado hoy">⏳ Hoy: <span id="hoy-tiempo">0h 00m</span></div>
 
-      <!-- Selector de personatge: Canela o Bella (Shih Tzu) -->
-      <div class="personatge-switcher" role="group" aria-label="Elegir compañera de estudio">
+      <!-- Selector de personaje: Canela o Bella -->
+      <div class="pill-group" role="group" aria-label="Elegir compañera de estudio">
         <button id="btn-char-canela" class="char-btn active" data-char="canela" type="button">🍃 Canela</button>
         <button id="btn-char-bella" class="char-btn" data-char="bella" type="button">🐶 Bella</button>
       </div>
 
-      <button id="btn-hoguera" class="pill pill-hoguera" type="button" title="Alternar iluminación cálida de noche">🔥 Hoguera</button>
+      <!-- Selector de los 3 modos de ambiente + música suave -->
+      <div class="pill-group" role="group" aria-label="Modos de sonido y música ambiente">
+        <button class="sound-btn" data-sound="lluvia" type="button" title="Sonido suave de lluvia en la ventana">🌧️ Lluvia</button>
+        <button class="sound-btn" data-sound="hoguera" type="button" title="Ambiente nocturno con crepitar de hoguera">🔥 Hoguera</button>
+        <button class="sound-btn" data-sound="alfa" type="button" title="Ondas Alfa 10 Hz para concentración profunda">🧠 Ondas Alfa</button>
+        <span class="divider-dot" aria-hidden="true"></span>
+        <button id="btn-music-toggle" class="music-toggle-btn" type="button" title="Añadir acordes suaves de música de estudio">🎵 Música</button>
+      </div>
+
+      <!-- Control de volumen del sonido ambiental -->
+      <div class="volume-pill" title="Volumen del sonido y la música">
+        <span id="vol-icon">🔈</span>
+        <input id="sound-volume" type="range" min="0" max="100" value="50" aria-label="Volumen" />
+      </div>
     </header>
 
-    <!-- Fons de l'habitació -->
+    <!-- Fondo de la habitación -->
     <div class="habitacio-fons" aria-hidden="true">
-      <!-- Finestra esquerra (just darrere el personatge) -->
       <div class="finestra">
         <svg viewBox="0 0 420 310" fill="none" xmlns="http://www.w3.org/2000/svg">
           <defs>
@@ -39,7 +54,7 @@
           </defs>
           <rect width="420" height="310" fill="url(#skyGrad)" />
 
-          <!-- Estrelles (visibles en modo Hoguera) -->
+          <!-- Estrellas (Modo Hoguera) -->
           <g class="night-stars" fill="#fff7cc">
             <circle cx="65" cy="45" r="2.5" />
             <circle cx="145" cy="32" r="2" />
@@ -49,11 +64,20 @@
             <circle cx="320" cy="28" r="2.2" />
           </g>
 
-          <!-- Turons suaus -->
+          <!-- Chispas de concentración (Modo Ondas Alfa) -->
+          <g class="window-alpha">
+            <circle cx="85" cy="65" r="4" class="alpha-orb" />
+            <circle cx="170" cy="48" r="3" class="alpha-orb o2" />
+            <circle cx="275" cy="72" r="4.5" class="alpha-orb o3" />
+            <circle cx="345" cy="52" r="3.2" class="alpha-orb" />
+            <circle cx="235" cy="95" r="2.8" class="alpha-orb o2" />
+          </g>
+
+          <!-- Colinas suaves -->
           <path d="M-20 235 Q105 180 230 235 T440 225 L440 310 L-20 310 Z" class="hill-back-fill" />
           <path d="M-10 255 Q130 215 260 260 T440 245 L440 310 L-10 310 Z" class="hill-front-fill" />
 
-          <!-- Arbres arrodonits estil Animal Crossing -->
+          <!-- Árboles redondeados estilo Animal Crossing -->
           <rect x="86" y="185" width="16" height="65" rx="6" fill="#8b623c" />
           <circle cx="94" cy="148" r="56" class="tree-dark-fill" />
           <circle cx="74" cy="136" r="34" class="tree-light-fill" />
@@ -64,34 +88,41 @@
           <circle cx="322" cy="156" r="52" class="tree-light-fill" />
           <circle cx="305" cy="145" r="30" class="tree-dark-fill" />
 
-          <!-- Raigs de sol diagonals -->
+          <!-- Rayos de sol -->
           <polygon points="40,0 130,0 260,310 150,310" fill="#ffffff" class="sun-beams" />
           <polygon points="180,0 240,0 370,310 300,310" fill="#ffffff" class="sun-beams" />
 
-          <!-- Creu de fusta de la finestra -->
+          <!-- Gotas de lluvia (Modo Lluvia) -->
+          <g class="window-rain">
+            <line x1="55" y1="0" x2="48" y2="24" class="rain-drop" />
+            <line x1="120" y1="10" x2="113" y2="34" class="rain-drop r2" />
+            <line x1="185" y1="-5" x2="178" y2="19" class="rain-drop r3" />
+            <line x1="250" y1="15" x2="243" y2="39" class="rain-drop r4" />
+            <line x1="315" y1="0" x2="308" y2="24" class="rain-drop r2" />
+            <line x1="375" y1="12" x2="368" y2="36" class="rain-drop" />
+            <line x1="88" y1="-20" x2="81" y2="4" class="rain-drop r4" />
+            <line x1="290" y1="-15" x2="283" y2="9" class="rain-drop r3" />
+          </g>
+
+          <!-- Cruz de madera de la ventana -->
           <line x1="210" y1="0" x2="210" y2="310" stroke-width="12" class="window-frame-stroke" />
           <line x1="0" y1="155" x2="420" y2="155" stroke-width="12" class="window-frame-stroke" />
         </svg>
       </div>
 
-      <!-- Moble baix a l'esquerra amb testet blanc -->
       <div class="moble-esquerre">
         <svg viewBox="0 0 210 155" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <!-- Planta suculenta en test blanc -->
           <ellipse cx="75" cy="42" rx="11" ry="22" transform="rotate(-24 75 42)" fill="#62b265" stroke="#458848" stroke-width="2.5" />
           <ellipse cx="105" cy="42" rx="11" ry="22" transform="rotate(24 105 42)" fill="#62b265" stroke="#458848" stroke-width="2.5" />
           <ellipse cx="90" cy="36" rx="10" ry="24" fill="#77c679" stroke="#458848" stroke-width="2.5" />
           <rect x="68" y="54" width="44" height="34" rx="8" fill="#fbf9f2" stroke="#d5ccb8" stroke-width="3" />
-          <!-- Moble de fusta -->
           <rect x="10" y="88" width="190" height="67" rx="10" fill="#a87c51" stroke="#6e4926" stroke-width="4" />
           <rect x="22" y="100" width="166" height="44" rx="6" fill="#946a42" />
         </svg>
       </div>
 
-      <!-- Prestatgeria dreta amb figureta de mico, arxivadors i llibres -->
       <div class="prestatgeria-dreta">
         <svg viewBox="0 0 240 420" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <!-- Figureta mico a dalt a l'esquerra -->
           <circle cx="48" cy="44" r="11" fill="#8f643e" stroke="#5c3d22" stroke-width="3" />
           <circle cx="94" cy="44" r="11" fill="#8f643e" stroke="#5c3d22" stroke-width="3" />
           <circle cx="71" cy="46" r="22" fill="#9c7048" stroke="#5c3d22" stroke-width="3" />
@@ -99,17 +130,11 @@
           <circle cx="65" cy="44" r="2.8" fill="#3a2818" />
           <circle cx="77" cy="44" r="2.8" fill="#3a2818" />
           <ellipse cx="71" cy="53" rx="4" ry="3" fill="#5c3d22" />
-
-          <!-- Test verd petit a dalt a la dreta -->
           <ellipse cx="164" cy="32" rx="9" ry="18" transform="rotate(-18 164 32)" fill="#62b265" stroke="#458848" stroke-width="2.5" />
           <ellipse cx="182" cy="32" rx="9" ry="18" transform="rotate(18 182 32)" fill="#77c679" stroke="#458848" stroke-width="2.5" />
           <rect x="152" y="42" width="42" height="26" rx="6" fill="#569e5b" stroke="#3b743f" stroke-width="3" />
-
-          <!-- Estructura prestatgeria -->
           <rect x="12" y="68" width="216" height="340" rx="12" fill="#9c7148" stroke="#6e4926" stroke-width="5" />
-          <!-- Prestatge superior -->
           <rect x="26" y="84" width="188" height="145" rx="6" fill="#7c5634" />
-          <!-- Arxivadors -->
           <rect x="38" y="102" width="32" height="127" rx="4" fill="#4f7eb0" stroke="#35587d" stroke-width="2.5" />
           <circle cx="54" cy="212" r="4.5" fill="#e6eef7" />
           <rect x="74" y="102" width="32" height="127" rx="4" fill="#76a5d1" stroke="#4b7399" stroke-width="2.5" />
@@ -117,10 +142,7 @@
           <rect x="110" y="102" width="32" height="127" rx="4" fill="#4f7eb0" stroke="#35587d" stroke-width="2.5" />
           <circle cx="126" cy="212" r="4.5" fill="#e6eef7" />
           <rect x="148" y="106" width="32" height="123" rx="4" transform="rotate(-4 148 106)" fill="#cf574e" stroke="#963932" stroke-width="2.5" />
-
-          <!-- Prestatge inferior -->
           <rect x="26" y="245" width="188" height="145" rx="6" fill="#7c5634" />
-          <!-- Llibres -->
           <rect x="42" y="274" width="28" height="116" rx="4" fill="#61a36b" stroke="#407548" stroke-width="2.5" />
           <rect x="74" y="268" width="26" height="122" rx="4" fill="#f3ebd3" stroke="#bfb499" stroke-width="2.5" />
           <rect x="104" y="278" width="28" height="112" rx="4" fill="#e3824f" stroke="#a6572e" stroke-width="2.5" />
@@ -128,14 +150,12 @@
         </svg>
       </div>
 
-      <!-- Escriptori -->
       <div class="escriptori-fusta"></div>
     </div>
 
-    <!-- CAPA 1: PERSONATGE A L'ESQUERRA (CANELA O BELLA SHIH TZU) -->
+    <!-- PERSONAJE A LA IZQUIERDA (CANELA / BELLA) -->
     <section id="canela-click" class="canela-personatge" title="Haz clic para hablar con tu compañera" aria-label="Compañera de estudio en su escritorio">
-
-      <!-- PERSONATGE A: CANELA (Animal Crossing) -->
+      <!-- CANELA -->
       <svg id="svg-canela" class="personatge-svg" viewBox="0 0 340 350" fill="none" xmlns="http://www.w3.org/2000/svg">
         <defs>
           <pattern id="canelaPlaid" width="16" height="16" patternUnits="userSpaceOnUse">
@@ -144,34 +164,22 @@
             <path d="M 8 0 L 8 16 M 0 8 L 16 8" fill="none" stroke="#2f6e37" stroke-width="1.2" opacity="0.55" />
           </pattern>
         </defs>
-
-        <!-- Respatller de la cadira -->
         <rect x="64" y="152" width="212" height="136" rx="34" fill="#9c7248" stroke="#6e4926" stroke-width="5" />
         <rect x="78" y="166" width="184" height="110" rx="24" fill="#ad8154" />
-
         <g class="canela-body-anim">
-          <!-- Orelles -->
           <path d="M96 98 C45 122, 34 196, 68 218 C95 234, 114 186, 112 135 Z" fill="#f4d45c" stroke="#c89e28" stroke-width="4" />
           <path d="M84 122 C56 144, 52 192, 72 206" stroke="#fff0a6" stroke-width="4" stroke-linecap="round" opacity="0.7" />
           <path d="M244 98 C295 122, 306 196, 272 218 C245 234, 226 186, 228 135 Z" fill="#f4d45c" stroke="#c89e28" stroke-width="4" />
           <path d="M256 122 C284 144, 288 192, 268 206" stroke="#fff0a6" stroke-width="4" stroke-linecap="round" opacity="0.7" />
-
-          <!-- Monyo superior i cinta vermella -->
           <path d="M142 46 C135 16, 162 8, 170 22 C178 8, 205 16, 198 46 Z" fill="#f9e27d" stroke="#c89e28" stroke-width="4" />
           <rect x="148" y="44" width="44" height="13" rx="6.5" fill="#de4c44" stroke="#9e2c26" stroke-width="2.5" />
           <circle cx="163" cy="56" r="4.5" fill="#f7cf52" stroke="#b88d1e" stroke-width="1.5" />
           <circle cx="177" cy="56" r="4.5" fill="#f7cf52" stroke="#b88d1e" stroke-width="1.5" />
-
-          <!-- Cap -->
           <path d="M94 116 C94 72, 132 54, 170 54 C208 54, 246 72, 246 116 C246 162, 214 184, 170 184 C126 184, 94 162, 94 116 Z" fill="#f9e27d" stroke="#c89e28" stroke-width="4" />
           <path d="M142 58 L156 76 L170 60 L184 76 L198 58" fill="#f9e27d" stroke="#c89e28" stroke-width="3" stroke-linejoin="round" />
-
-          <!-- Morro i galtes -->
           <ellipse cx="170" cy="142" rx="44" ry="30" fill="#fffaf0" />
           <ellipse cx="116" cy="134" rx="13" ry="9" fill="#f49c92" opacity="0.75" />
           <ellipse cx="224" cy="134" rx="13" ry="9" fill="#f49c92" opacity="0.75" />
-
-          <!-- Ulls -->
           <g class="canela-eye">
             <ellipse cx="134" cy="116" rx="9" ry="11.5" fill="#3a291d" />
             <circle cx="131" cy="112" r="3.5" fill="#ffffff" />
@@ -182,21 +190,15 @@
             <circle cx="203" cy="112" r="3.5" fill="#ffffff" />
             <circle cx="209" cy="120" r="1.6" fill="#ffffff" />
           </g>
-
-          <!-- Nas i somriure -->
           <ellipse cx="170" cy="129" rx="8.5" ry="6" fill="#4a3323" />
           <ellipse cx="168" cy="127" rx="3" ry="1.8" fill="#8c6d56" />
           <path d="M156 143 Q163 151 170 143 Q177 151 184 143" stroke="#4a3323" stroke-width="3.2" stroke-linecap="round" fill="none" />
-
-          <!-- Armilla verda -->
           <rect x="104" y="182" width="132" height="102" rx="22" fill="url(#canelaPlaid)" stroke="#336e3b" stroke-width="4" />
           <path d="M142 182 L170 216 L198 182 Z" fill="#ffffff" stroke="#d9d2c0" stroke-width="2" />
           <polygon points="170,196 150,186 150,206" fill="#de4c44" stroke="#9e2c26" stroke-width="2" stroke-linejoin="round" />
           <polygon points="170,196 190,186 190,206" fill="#de4c44" stroke="#9e2c26" stroke-width="2" stroke-linejoin="round" />
           <circle cx="170" cy="196" r="6" fill="#c4372f" stroke="#9e2c26" stroke-width="2" />
         </g>
-
-        <!-- Llibreta oberta -->
         <path d="M62 288 L170 278 L278 288 L288 330 L170 320 L52 330 Z" fill="#2b6b5a" stroke="#1d4a3e" stroke-width="3.5" stroke-linejoin="round" />
         <path d="M70 280 L170 270 L270 280 L278 320 L170 310 L62 320 Z" fill="#fcfaf2" stroke="#d4ccb8" stroke-width="2.5" stroke-linejoin="round" />
         <line x1="170" y1="270" x2="170" y2="320" stroke="#bfb6a0" stroke-width="2.5" />
@@ -204,8 +206,6 @@
         <line x1="86" y1="301" x2="148" y2="297" stroke="#c8c0ac" stroke-width="2.5" stroke-linecap="round" />
         <line x1="188" y1="286" x2="252" y2="290" stroke="#c8c0ac" stroke-width="2.5" stroke-linecap="round" />
         <line x1="190" y1="297" x2="246" y2="301" stroke="#c8c0ac" stroke-width="2.5" stroke-linecap="round" />
-
-        <!-- Potetes i llapis -->
         <ellipse cx="114" cy="280" rx="20" ry="14" fill="#f9e27d" stroke="#c89e28" stroke-width="3.5" />
         <ellipse cx="226" cy="280" rx="20" ry="14" fill="#f9e27d" stroke="#c89e28" stroke-width="3.5" />
         <g transform="translate(194, 232) rotate(26)">
@@ -216,55 +216,35 @@
         </g>
       </svg>
 
-      <!-- PERSONATGE B: BELLA (Gosset Shih Tzu adorable amb cueta i llacet rosa) -->
+      <!-- BELLA (SHIH TZU) -->
       <svg id="svg-bella" class="personatge-svg hidden" viewBox="0 0 340 350" fill="none" xmlns="http://www.w3.org/2000/svg">
         <defs>
-          <!-- Patró de jersei de punt rosa pastel -->
           <pattern id="bellaKnit" width="14" height="14" patternUnits="userSpaceOnUse">
             <rect width="14" height="14" fill="#eb8a9e" />
             <path d="M3 3 L7 8 L11 3" fill="none" stroke="#f7b2c0" stroke-width="1.6" stroke-linecap="round" />
             <path d="M3 10 L7 15 L11 10" fill="none" stroke="#cf677c" stroke-width="1.4" stroke-linecap="round" />
           </pattern>
         </defs>
-
-        <!-- Respatller de la cadira -->
         <rect x="64" y="152" width="212" height="136" rx="34" fill="#9c7248" stroke="#6e4926" stroke-width="5" />
         <rect x="78" y="166" width="184" height="110" rx="24" fill="#ad8154" />
-
         <g class="canela-body-anim">
-          <!-- Orelles caigudes i peludes de Shih Tzu (castany caramel) -->
           <g class="bella-ears-anim">
             <path d="M98 92 C52 108, 36 168, 52 198 C58 208, 68 202, 74 208 C82 214, 92 204, 98 206 C112 206, 114 156, 110 120 Z" fill="#a66c3e" stroke="#6e4120" stroke-width="4" stroke-linejoin="round" />
             <path d="M84 114 C62 134, 54 172, 64 190" stroke="#c78d5d" stroke-width="4" stroke-linecap="round" opacity="0.75" />
-
             <path d="M242 92 C288 108, 304 168, 288 198 C282 208, 272 202, 266 208 C258 214, 248 204, 242 206 C228 206, 226 156, 230 120 Z" fill="#a66c3e" stroke="#6e4120" stroke-width="4" stroke-linejoin="round" />
             <path d="M256 114 C278 134, 286 172, 276 190" stroke="#c78d5d" stroke-width="4" stroke-linecap="round" opacity="0.75" />
           </g>
-
-          <!-- Cueta esponjosa superior de Shih Tzu (topknot) -->
           <path d="M144 48 C134 22, 152 10, 170 20 C188 10, 206 22, 196 48 Z" fill="#fffaf2" stroke="#b59f84" stroke-width="3.8" stroke-linejoin="round" />
           <path d="M162 24 Q170 36 178 24" stroke="#dfd3c3" stroke-width="2.5" stroke-linecap="round" />
-
-          <!-- Llacet rosa pastel al cap de la Bella -->
           <path d="M170 48 C154 34, 140 42, 144 54 C148 64, 162 56, 170 50 Z" fill="#f4728c" stroke="#a83c53" stroke-width="2.8" stroke-linejoin="round" />
           <path d="M170 48 C186 34, 200 42, 196 54 C192 64, 178 56, 170 50 Z" fill="#f4728c" stroke="#a83c53" stroke-width="2.8" stroke-linejoin="round" />
           <circle cx="170" cy="49" r="6.5" fill="#ffd166" stroke="#a83c53" stroke-width="2.5" />
-
-          <!-- Cap rodonet i pelut estil crisantem (típica carona de Shih Tzu) -->
           <path d="M96 114 C94 74, 130 52, 170 52 C210 52, 246 74, 244 114 C254 126, 252 146, 240 156 C234 176, 204 186, 170 186 C136 186, 106 176, 100 156 C88 146, 86 126, 96 114 Z" fill="#fffaf2" stroke="#b59f84" stroke-width="4" stroke-linejoin="round" />
-
-          <!-- Taques castanyes simètriques als ulls (patró clàssic de Shih Tzu) -->
           <path d="M104 106 C106 78, 134 68, 152 84 C162 96, 158 124, 142 132 C122 140, 102 128, 104 106 Z" fill="#a66c3e" />
           <path d="M236 106 C234 78, 206 68, 188 84 C178 96, 182 124, 198 132 C218 140, 238 128, 236 106 Z" fill="#a66c3e" />
-
-          <!-- Floc blanc al mig del front -->
           <path d="M158 62 Q170 76 182 62" stroke="#d9cbb8" stroke-width="2.5" stroke-linecap="round" />
-
-          <!-- Galtes sonrosades -->
           <ellipse cx="114" cy="140" rx="13" ry="8.5" fill="#f799a8" opacity="0.8" />
           <ellipse cx="226" cy="140" rx="13" ry="8.5" fill="#f799a8" opacity="0.8" />
-
-          <!-- Ulls grans i tendres de cadell Shih Tzu -->
           <g class="bella-eye">
             <ellipse cx="134" cy="116" rx="10.5" ry="12.5" fill="#2b1b12" />
             <circle cx="130.5" cy="111.5" r="4" fill="#ffffff" />
@@ -277,33 +257,21 @@
             <circle cx="210" cy="120.5" r="1.8" fill="#ffffff" />
             <path d="M218 110 L222 107" stroke="#2b1b12" stroke-width="2.5" stroke-linecap="round" />
           </g>
-
-          <!-- Morro pelut ("bigotet" esponjós de Shih Tzu) -->
           <ellipse cx="155" cy="147" rx="22" ry="15" fill="#ffffff" stroke="#cfc2b0" stroke-width="2.5" />
           <ellipse cx="185" cy="147" rx="22" ry="15" fill="#ffffff" stroke="#cfc2b0" stroke-width="2.5" />
           <ellipse cx="170" cy="144" rx="28" ry="16" fill="#ffffff" />
-
-          <!-- Nas de botó i llengüeta rosa adorable -->
           <ellipse cx="170" cy="133" rx="9" ry="6.5" fill="#332219" />
           <ellipse cx="167.5" cy="131" rx="3.2" ry="1.8" fill="#7a6254" />
-          <!-- Llengüeta -->
           <path d="M164 150 C164 161, 176 161, 176 150 Z" fill="#f58296" stroke="#b84b60" stroke-width="2" />
-          <!-- Somriure -->
           <path d="M155 147 Q162.5 154 170 147 Q177.5 154 185 147" stroke="#4a3323" stroke-width="3" stroke-linecap="round" fill="none" />
-
-          <!-- Jersei de punt rosa pastel -->
           <rect x="104" y="184" width="132" height="100" rx="24" fill="url(#bellaKnit)" stroke="#a8495d" stroke-width="4" />
-          <!-- Coll crema suau -->
           <path d="M136 184 Q170 212 204 184" fill="#fff8ee" stroke="#c9b89e" stroke-width="3" stroke-linejoin="round" />
-          <!-- Xapa de petjada daurada al coll -->
           <circle cx="170" cy="204" r="9" fill="#ffd166" stroke="#b8861e" stroke-width="2.2" />
           <circle cx="170" cy="205.5" r="3.2" fill="#8f5d14" />
           <circle cx="166.5" cy="201" r="1.5" fill="#8f5d14" />
           <circle cx="170" cy="199.8" r="1.5" fill="#8f5d14" />
           <circle cx="173.5" cy="201" r="1.5" fill="#8f5d14" />
         </g>
-
-        <!-- Llibreta oberta sobre la taula -->
         <path d="M62 288 L170 278 L278 288 L288 330 L170 320 L52 330 Z" fill="#7d5278" stroke="#52324e" stroke-width="3.5" stroke-linejoin="round" />
         <path d="M70 280 L170 270 L270 280 L278 320 L170 310 L62 320 Z" fill="#fcfaf2" stroke="#d4ccb8" stroke-width="2.5" stroke-linejoin="round" />
         <line x1="170" y1="270" x2="170" y2="320" stroke="#bfb6a0" stroke-width="2.5" />
@@ -311,17 +279,12 @@
         <line x1="86" y1="301" x2="148" y2="297" stroke="#c8c0ac" stroke-width="2.5" stroke-linecap="round" />
         <line x1="188" y1="286" x2="252" y2="290" stroke="#c8c0ac" stroke-width="2.5" stroke-linecap="round" />
         <line x1="190" y1="297" x2="246" y2="301" stroke="#c8c0ac" stroke-width="2.5" stroke-linecap="round" />
-
-        <!-- Potetes peludes blanques de Shih Tzu sobre la llibreta -->
         <ellipse cx="114" cy="280" rx="21" ry="14.5" fill="#fffaf2" stroke="#b59f84" stroke-width="3.5" />
         <line x1="108" y1="286" x2="108" y2="293" stroke="#b59f84" stroke-width="2.2" stroke-linecap="round" />
         <line x1="119" y1="286" x2="119" y2="293" stroke="#b59f84" stroke-width="2.2" stroke-linecap="round" />
-
         <ellipse cx="226" cy="280" rx="21" ry="14.5" fill="#fffaf2" stroke="#b59f84" stroke-width="3.5" />
         <line x1="221" y1="286" x2="221" y2="293" stroke="#b59f84" stroke-width="2.2" stroke-linecap="round" />
         <line x1="232" y1="286" x2="232" y2="293" stroke="#b59f84" stroke-width="2.2" stroke-linecap="round" />
-
-        <!-- Llapis rosa pastel -->
         <g transform="translate(194, 232) rotate(26)">
           <rect x="0" y="0" width="9" height="44" rx="2" fill="#f48ca0" stroke="#9e3e52" stroke-width="2" />
           <rect x="0" y="-7" width="9" height="8" rx="2" fill="#fff3b0" stroke="#9e3e52" stroke-width="2" />
@@ -331,7 +294,7 @@
       </svg>
     </section>
 
-    <!-- Llibres apilats al centre de l'escriptori -->
+    <!-- Elementos del escritorio -->
     <div class="llibres-taula" aria-hidden="true">
       <svg width="190" height="68" viewBox="0 0 190 68" fill="none" xmlns="http://www.w3.org/2000/svg">
         <rect x="8" y="34" width="174" height="28" rx="8" fill="#7aaad1" stroke="#476d8c" stroke-width="3.5" />
@@ -344,7 +307,6 @@
       </svg>
     </div>
 
-    <!-- Test de terracota amb planta de fulles rodones -->
     <div class="planta-taula-centre" aria-hidden="true">
       <svg width="115" height="145" viewBox="0 0 115 145" fill="none" xmlns="http://www.w3.org/2000/svg">
         <path d="M58 92 Q56 54 34 40" stroke="#498c4d" stroke-width="4" stroke-linecap="round" />
@@ -360,7 +322,6 @@
       </svg>
     </div>
 
-    <!-- Tassa verda amb la fulla d'Animal Crossing i vapor animat -->
     <div class="tassa-animal-crossing" aria-hidden="true">
       <svg width="110" height="110" viewBox="0 0 110 110" fill="none" xmlns="http://www.w3.org/2000/svg">
         <path class="steam-1" d="M36 32 Q31 22 36 12" stroke="#ffffff" stroke-width="3" stroke-linecap="round" />
@@ -374,7 +335,6 @@
       </svg>
     </div>
 
-    <!-- Nota adhesiva groga -->
     <div class="nota-adhesiva" aria-hidden="true">
       <svg width="56" height="32" viewBox="0 0 56 32" fill="none" xmlns="http://www.w3.org/2000/svg">
         <polygon points="8,4 52,6 48,28 4,26" fill="#f7df74" stroke="#cbb042" stroke-width="2" />
@@ -383,10 +343,8 @@
       </svg>
     </div>
 
-    <!-- Halo de llum càlida del flexo -->
     <div class="lamp-halo" aria-hidden="true"></div>
 
-    <!-- Flexo d'escriptori a la dreta -->
     <div class="flexo-escriptori" aria-hidden="true">
       <svg width="135" height="205" viewBox="0 0 135 205" fill="none" xmlns="http://www.w3.org/2000/svg">
         <ellipse cx="86" cy="192" rx="34" ry="10" fill="#8f6239" stroke="#5c3d20" stroke-width="3.5" />
@@ -398,47 +356,94 @@
       </svg>
     </div>
 
-    <!-- CAPA 2: QUADRE DE DIÀLEG DEL PERSONATGE (A BAIX A L'ESQUERRA) -->
+    <!-- Cuadro de diálogo -->
     <section id="dialeg-box" class="canela-dialeg" title="Haz clic para ver otro consejo" aria-live="polite">
       <span id="dialeg-nom" class="dialeg-nom">Canela 🍃</span>
       <p id="dialeg-text">Tengo los apuntes listos y tu taza calentita. ¡Cuando quieras empezamos! 🍵</p>
       <span class="dialeg-next">▼</span>
     </section>
 
-    <!-- CAPA 3: TARGETA DEL TEMPORITZADOR POMODORO (A LA DRETA) -->
+    <!-- Tarjeta del temporizador Pomodoro -->
     <section class="pomodoro-card" aria-label="Temporizador Pomodoro">
       <div class="tabs">
         <button id="tab-estudio" class="tab active" type="button">📖 ESTUDIO</button>
         <button id="tab-descanso" class="tab" type="button">🌙 DESCANSO</button>
       </div>
 
-      <div id="timer-display" class="timer-display">25:00</div>
+      <div id="timer-display" class="timer-display">50:00</div>
 
       <div class="progress-track">
         <div id="progress-fill" class="progress-fill"></div>
       </div>
 
       <p class="bloque-info">
-        <span id="bloque-titulo" class="bloque-titulo" title="Haz clic para cambiar el nombre del bloque">Bloque 1 · Anatomía</span>
-        <span id="badge-config" class="badge-config">25/5 min</span>
+        <span id="bloque-titulo" class="bloque-titulo" title="Haz clic para cambiar el nombre del bloque actual">Bloque 1 · Anatomía</span>
+        <span id="badge-config" class="badge-config">50/10 min</span>
       </p>
+
+      <!-- Presets rápidos para el bloque actual -->
+      <div class="presets-row" role="group" aria-label="Presets de tiempo rápidos">
+        <span class="preset-label">Presets:</span>
+        <button class="preset-chip" data-study="25" data-break="5" type="button">25/5m</button>
+        <button class="preset-chip active" data-study="50" data-break="10" type="button">50/10m</button>
+        <button class="preset-chip" data-study="90" data-break="15" type="button">90/15m</button>
+        <button class="preset-chip" data-study="120" data-break="5" type="button">2h/5m</button>
+      </div>
 
       <div class="config-row">
         <label>
           <span>Estudio (min)</span>
-          <input id="input-estudio" type="number" min="1" max="120" value="25" />
+          <input id="input-estudio" type="number" min="1" max="240" value="50" />
         </label>
         <label>
           <span>Descanso (min)</span>
-          <input id="input-descanso" type="number" min="1" max="60" value="5" />
+          <input id="input-descanso" type="number" min="1" max="60" value="10" />
         </label>
-        <button id="btn-aplicar" class="btn btn-green" type="button">Aplicar</button>
+        <button id="btn-aplicar" class="btn btn-green btn-sm" type="button">Aplicar</button>
       </div>
 
       <div class="controls-row">
         <button id="btn-iniciar" class="btn btn-green" type="button">▶ Iniciar</button>
         <button id="btn-reiniciar" class="btn btn-sand" type="button">↻ Reiniciar</button>
         <button id="btn-saltar" class="btn btn-ghost" type="button">⏭ Saltar</button>
+      </div>
+
+      <!-- Planificador / Cola de bloques de estudio -->
+      <div class="blocks-planner">
+        <div class="planner-header">
+          <span class="planner-title">📚 Plan de bloques (<span id="blocks-count">2</span>)</span>
+          <button id="btn-toggle-add-block" class="btn-add-toggle" type="button">+ Añadir bloque</button>
+        </div>
+
+        <!-- Formulario para crear un nuevo bloque -->
+        <div id="add-block-form" class="add-block-form hidden">
+          <div class="add-form-presets">
+            <span class="preset-label">Rápido:</span>
+            <button class="mini-chip" data-study="25" data-break="5" type="button">25m + 5m</button>
+            <button class="mini-chip" data-study="50" data-break="10" type="button">50m + 10m</button>
+            <button class="mini-chip" data-study="120" data-break="5" type="button">2h + 5m</button>
+          </div>
+          <div class="add-form-fields">
+            <label>
+              <span>Asignatura / Tema</span>
+              <input id="new-block-name" type="text" placeholder="Ej. Fisiología" maxlength="32" />
+            </label>
+            <label>
+              <span>Estudio (min)</span>
+              <input id="new-block-study" type="number" min="1" max="240" value="120" />
+            </label>
+            <label>
+              <span>Descanso (min)</span>
+              <input id="new-block-break" type="number" min="1" max="60" value="5" />
+            </label>
+          </div>
+          <div class="add-form-actions">
+            <button id="btn-cancel-add-block" class="btn btn-ghost btn-sm" type="button">Cancelar</button>
+            <button id="btn-save-new-block" class="btn btn-green btn-sm" type="button">✓ Añadir a la cola</button>
+          </div>
+        </div>
+
+        <ul id="blocks-list" class="blocks-list" aria-label="Lista de bloques de estudio"></ul>
       </div>
     </section>
   </main>

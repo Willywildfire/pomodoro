@@ -21,10 +21,30 @@
   --ac-yellow-dark: #d6aa2b;
   --bella-pink: #f48ca0;
   --bella-pink-dark: #c95d73;
+  --rain-blue: #5c92b8;
+  --rain-blue-dark: #3f6f91;
+  --alpha-purple: #8474b8;
+  --alpha-purple-dark: #5e508f;
+  --music-teal: #4ca393;
+  --music-teal-dark: #347a6d;
   --lamp-glow: rgba(255, 224, 130, 0);
 }
 
-body.hoguera-mode {
+/* MODO 1: LLUVIA (ambiente acogedor lluvioso) */
+body.mode-lluvia {
+  --wall-top: #dce5eb;
+  --wall-bottom: #cdd9e0;
+  --sky-top: #7e9eb3;
+  --sky-bottom: #aec5d1;
+  --hill-back: #6da678;
+  --hill-front: #589166;
+  --tree-dark: #417d57;
+  --tree-light: #529468;
+  --lamp-glow: rgba(255, 232, 165, 0.22);
+}
+
+/* MODO 2: HOGUERA (noche estrellada + lámpara cálida) */
+body.mode-hoguera {
   --wall-top: #383244;
   --wall-bottom: #2b2636;
   --wood-light: #9e744c;
@@ -38,23 +58,37 @@ body.hoguera-mode {
   --tree-dark: #1d3b36;
   --tree-light: #264a42;
   --card-bg: rgba(252, 247, 234, 0.96);
-  --lamp-glow: rgba(255, 212, 112, 0.42);
+  --lamp-glow: rgba(255, 212, 112, 0.45);
+}
+
+/* MODO 3: ONDAS ALFA (luz serena de concentración) */
+body.mode-alfa {
+  --wall-top: #eae6f2;
+  --wall-bottom: #dfd9eb;
+  --sky-top: #b8c7eb;
+  --sky-bottom: #d8e6f5;
+  --hill-back: #86bfa1;
+  --hill-front: #6ead8d;
+  --tree-dark: #4e967c;
+  --tree-light: #63ad92;
+  --lamp-glow: rgba(214, 198, 255, 0.25);
 }
 
 * {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
+  -webkit-tap-highlight-color: transparent;
 }
 
 body {
   font-family: "Nunito", "Segoe UI", system-ui, sans-serif;
   background: linear-gradient(180deg, var(--wall-top) 0%, var(--wall-bottom) 78%);
   color: var(--ink-main);
-  transition: background 0.5s ease;
+  transition: background 0.55s ease;
 }
 
-/* Barra superior flotant */
+/* Barra superior flotante */
 .top-bar {
   position: relative;
   z-index: 20;
@@ -62,8 +96,8 @@ body {
   justify-content: center;
   align-items: center;
   flex-wrap: wrap;
-  gap: 10px;
-  padding: 14px 18px;
+  gap: 8px;
+  padding: 10px 14px;
 }
 
 .pill {
@@ -73,8 +107,8 @@ body {
   background: #fdfbf4;
   border: 2px solid #e3d9c1;
   border-radius: 999px;
-  padding: 6px 15px;
-  font-size: 0.86rem;
+  padding: 5px 14px;
+  font-size: 0.84rem;
   font-weight: 800;
   color: #5b4a3a;
   box-shadow: 0 3px 0 rgba(110, 73, 38, 0.14);
@@ -90,32 +124,37 @@ body {
   transform: translateY(1px);
 }
 
-/* Selector de personatge (Canela / Bella) a la barra superior */
-.personatge-switcher {
+/* Selector de personaje y selector de 3 modos de sonido */
+.pill-group {
   display: inline-flex;
   align-items: center;
   background: #fdfbf4;
   border: 2px solid #e3d9c1;
   border-radius: 999px;
   padding: 3px;
-  gap: 4px;
+  gap: 3px;
   box-shadow: 0 3px 0 rgba(110, 73, 38, 0.14);
 }
 
-.char-btn {
+.char-btn,
+.sound-btn,
+.music-toggle-btn {
   font-family: inherit;
   border: none;
   background: transparent;
   border-radius: 999px;
-  padding: 4px 13px;
-  font-size: 0.84rem;
+  padding: 4px 11px;
+  font-size: 0.81rem;
   font-weight: 900;
   color: #6b5b4a;
   cursor: pointer;
   transition: all 0.2s ease;
+  white-space: nowrap;
 }
 
-.char-btn:hover {
+.char-btn:hover,
+.sound-btn:hover,
+.music-toggle-btn:hover {
   color: #3d3022;
   background: #f3ecdc;
 }
@@ -132,14 +171,59 @@ body {
   box-shadow: 0 2px 0 var(--bella-pink-dark);
 }
 
-.pill-hoguera.active {
-  background: #e67635;
-  border-color: #b8531a;
+/* Estados activos de los 3 modos con sonido */
+.sound-btn.active[data-sound="lluvia"] {
+  background: var(--rain-blue);
   color: #ffffff;
-  box-shadow: 0 3px 0 #b8531a;
+  box-shadow: 0 2px 0 var(--rain-blue-dark);
 }
 
-/* Fons arquitectònic de l'habitació */
+.sound-btn.active[data-sound="hoguera"] {
+  background: #e67635;
+  color: #ffffff;
+  box-shadow: 0 2px 0 #b8531a;
+}
+
+.sound-btn.active[data-sound="alfa"] {
+  background: var(--alpha-purple);
+  color: #ffffff;
+  box-shadow: 0 2px 0 var(--alpha-purple-dark);
+}
+
+.music-toggle-btn.active {
+  background: var(--music-teal);
+  color: #ffffff;
+  box-shadow: 0 2px 0 var(--music-teal-dark);
+}
+
+.divider-dot {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #d8ccb0;
+  margin: 0 2px;
+}
+
+/* Control de volumen integrado */
+.volume-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #fdfbf4;
+  border: 2px solid #e3d9c1;
+  border-radius: 999px;
+  padding: 4px 12px;
+  box-shadow: 0 3px 0 rgba(110, 73, 38, 0.14);
+  font-size: 0.85rem;
+}
+
+.volume-pill input[type="range"] {
+  width: 62px;
+  accent-color: var(--ac-green);
+  cursor: pointer;
+}
+
+/* Fondo arquitectónico de la habitación */
 .habitacio-fons {
   position: absolute;
   inset: 0;
@@ -147,7 +231,7 @@ body {
   pointer-events: none;
 }
 
-/* Finestra amb paisatge d'Animal Crossing */
+/* Ventana con paisaje de Animal Crossing */
 .finestra {
   position: absolute;
   left: 4.5%;
@@ -168,20 +252,20 @@ body {
   display: block;
 }
 
-.sky-grad-stop-1 { stop-color: var(--sky-top); transition: stop-color 0.5s ease; }
-.sky-grad-stop-2 { stop-color: var(--sky-bottom); transition: stop-color 0.5s ease; }
-.hill-back-fill { fill: var(--hill-back); transition: fill 0.5s ease; }
-.hill-front-fill { fill: var(--hill-front); transition: fill 0.5s ease; }
-.tree-dark-fill { fill: var(--tree-dark); transition: fill 0.5s ease; }
-.tree-light-fill { fill: var(--tree-light); transition: fill 0.5s ease; }
-.window-frame-stroke { stroke: var(--wood-border); transition: stroke 0.5s ease; }
+.sky-grad-stop-1 { stop-color: var(--sky-top); transition: stop-color 0.55s ease; }
+.sky-grad-stop-2 { stop-color: var(--sky-bottom); transition: stop-color 0.55s ease; }
+.hill-back-fill { fill: var(--hill-back); transition: fill 0.55s ease; }
+.hill-front-fill { fill: var(--hill-front); transition: fill 0.55s ease; }
+.tree-dark-fill { fill: var(--tree-dark); transition: fill 0.55s ease; }
+.tree-light-fill { fill: var(--tree-light); transition: fill 0.55s ease; }
+.window-frame-stroke { stroke: var(--wood-border); transition: stroke 0.55s ease; }
 
 .night-stars {
   opacity: 0;
   transition: opacity 0.6s ease;
 }
 
-body.hoguera-mode .night-stars {
+body.mode-hoguera .night-stars {
   opacity: 1;
 }
 
@@ -190,11 +274,73 @@ body.hoguera-mode .night-stars {
   transition: opacity 0.6s ease;
 }
 
-body.hoguera-mode .sun-beams {
+body.mode-hoguera .sun-beams,
+body.mode-lluvia .sun-beams {
   opacity: 0;
 }
 
-/* Moble baix esquerre amb testet blanc */
+/* Gotitas de lluvia en la ventana (Modo Lluvia) */
+@keyframes rainFall {
+  0% {
+    transform: translate(12px, -35px);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.75;
+  }
+  85% {
+    opacity: 0.75;
+  }
+  100% {
+    transform: translate(-24px, 320px);
+    opacity: 0;
+  }
+}
+
+.window-rain {
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}
+
+body.mode-lluvia .window-rain {
+  opacity: 1;
+}
+
+.rain-drop {
+  stroke: #e4f3fc;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  animation: rainFall 1.05s linear infinite;
+}
+
+.rain-drop.r2 { animation-delay: 0.25s; animation-duration: 0.95s; }
+.rain-drop.r3 { animation-delay: 0.55s; animation-duration: 1.15s; }
+.rain-drop.r4 { animation-delay: 0.8s; animation-duration: 1.0s; }
+
+/* Partículas suaves de concentración en la ventana (Modo Ondas Alfa) */
+@keyframes alphaFloat {
+  0%, 100% { transform: translateY(0px) scale(1); opacity: 0.35; }
+  50% { transform: translateY(-10px) scale(1.25); opacity: 0.85; }
+}
+
+.window-alpha {
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+
+body.mode-alfa .window-alpha {
+  opacity: 1;
+}
+
+.alpha-orb {
+  fill: #fff7d6;
+  animation: alphaFloat 3.6s ease-in-out infinite;
+}
+
+.alpha-orb.o2 { animation-delay: 1.1s; }
+.alpha-orb.o3 { animation-delay: 2.2s; }
+
+/* Mueble bajo izquierdo con maceta blanca */
 .moble-esquerre {
   position: absolute;
   left: 2%;
@@ -203,7 +349,7 @@ body.hoguera-mode .sun-beams {
   z-index: 2;
 }
 
-/* Prestatgeria dreta amb figureta de mico i arxivadors */
+/* Estantería derecha con figurita de mono y archivadores */
 .prestatgeria-dreta {
   position: absolute;
   right: 3.5%;
@@ -212,7 +358,7 @@ body.hoguera-mode .sun-beams {
   z-index: 2;
 }
 
-/* Escriptori de fusta inferior */
+/* Escritorio de madera inferior */
 .escriptori-fusta {
   position: absolute;
   bottom: 0;
@@ -235,7 +381,7 @@ body.hoguera-mode .sun-beams {
   background: rgba(110, 73, 38, 0.18);
 }
 
-/* Animacions subtils de vida (respiració, parpelleig, vapor de la tassa) */
+/* Animaciones sutiles de vida */
 @keyframes canelaIdle {
   0%, 100% { transform: translateY(0px); }
   50% { transform: translateY(-3px); }
@@ -299,7 +445,7 @@ body.hoguera-mode .sun-beams {
   transition: background 0.5s ease;
 }
 
-/* Quadre de diàleg estil Animal Crossing */
+/* Cuadro de diálogo estilo Animal Crossing */
 .canela-dialeg {
   background: #fffdf6;
   border: 3.5px solid #dfd1b2;
@@ -333,7 +479,7 @@ body.hoguera-mode .sun-beams {
   border-radius: 999px;
   border: 2.5px solid var(--ac-yellow-dark);
   box-shadow: 0 2px 0 var(--ac-yellow-dark);
-  transition: background 0.25s ease, border-color 0.25s ease, color 0.25s ease, box-shadow 0.25s ease;
+  transition: all 0.25s ease;
 }
 
 .dialeg-nom.badge-bella {
@@ -364,34 +510,47 @@ body.hoguera-mode .sun-beams {
   color: var(--bella-pink-dark);
 }
 
-/* Targeta del temporitzador Pomodoro */
+/* Tarjeta del temporizador Pomodoro */
 .pomodoro-card {
   background: var(--card-bg);
   border: 3.5px solid var(--card-border);
   border-radius: 26px;
-  padding: 20px 24px 22px;
+  padding: 16px 20px 18px;
   text-align: center;
   box-shadow: 0 10px 0 rgba(110, 73, 38, 0.15), 0 18px 34px rgba(56, 42, 28, 0.18);
+  max-height: calc(100dvh - 76px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #d6c9ad transparent;
+}
+
+.pomodoro-card::-webkit-scrollbar {
+  width: 6px;
+}
+
+.pomodoro-card::-webkit-scrollbar-thumb {
+  background: #d6c9ad;
+  border-radius: 999px;
 }
 
 .tabs {
   display: grid;
   grid-template-columns: 1fr 1fr;
   background: #ede5d0;
-  padding: 5px;
-  border-radius: 16px;
-  margin-bottom: 12px;
+  padding: 4px;
+  border-radius: 14px;
+  margin-bottom: 8px;
   border: 2px solid #dfd4b8;
 }
 
 .tab {
   border: none;
   background: transparent;
-  padding: 8px 10px;
-  border-radius: 12px;
+  padding: 7px 10px;
+  border-radius: 10px;
   font-family: inherit;
   font-weight: 900;
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   letter-spacing: 0.4px;
   color: #7c6b58;
   cursor: pointer;
@@ -410,22 +569,22 @@ body.hoguera-mode .sun-beams {
 
 .timer-display {
   font-family: "Fredoka", "Nunito", monospace;
-  font-size: clamp(3.1rem, 4.2vw, 3.8rem);
+  font-size: clamp(2.85rem, 3.8vw, 3.55rem);
   font-weight: 700;
   letter-spacing: 2px;
   color: #3d3022;
-  line-height: 1.05;
-  margin: 4px 0 10px;
+  line-height: 1.02;
+  margin: 2px 0 8px;
   font-variant-numeric: tabular-nums;
 }
 
 .progress-track {
   width: 100%;
-  height: 10px;
+  height: 9px;
   background: #e7dec6;
   border-radius: 999px;
   overflow: hidden;
-  margin-bottom: 12px;
+  margin-bottom: 10px;
   border: 1.5px solid #d8ccb0;
 }
 
@@ -434,7 +593,7 @@ body.hoguera-mode .sun-beams {
   height: 100%;
   background: linear-gradient(90deg, #63b561 0%, #4d9a4c 100%);
   border-radius: 999px;
-  transition: width 0.35s ease;
+  transition: width 0.25s ease;
 }
 
 .progress-fill.descanso {
@@ -445,11 +604,12 @@ body.hoguera-mode .sun-beams {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  font-size: 0.88rem;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 0.85rem;
   font-weight: 800;
   color: #635342;
-  margin-bottom: 14px;
+  margin-bottom: 10px;
 }
 
 .bloque-titulo {
@@ -470,41 +630,82 @@ body.hoguera-mode .sun-beams {
   border: 1.5px solid #d8ccb0;
   padding: 2px 10px;
   border-radius: 999px;
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   font-weight: 800;
   color: #5b4a3a;
+}
+
+/* Fila de presets rápidos */
+.presets-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 10px;
+}
+
+.preset-label {
+  font-size: 0.74rem;
+  font-weight: 900;
+  color: #7c6b58;
+  margin-right: 2px;
+}
+
+.preset-chip {
+  font-family: inherit;
+  border: 1.5px solid #d8ccb0;
+  background: #f9f4e6;
+  color: #5b4a3a;
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 0.74rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.preset-chip:hover {
+  background: #efe6cf;
+  border-color: #bfa982;
+}
+
+.preset-chip.active {
+  background: var(--ac-green);
+  border-color: var(--ac-green-dark);
+  color: #ffffff;
 }
 
 .config-row {
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  gap: 10px;
+  gap: 8px;
   background: #f3ecdc;
   border: 2px solid #e3d8be;
-  padding: 10px 14px;
-  border-radius: 16px;
-  margin-bottom: 16px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  margin-bottom: 12px;
 }
 
 .config-row label {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  font-size: 0.74rem;
+  gap: 3px;
+  font-size: 0.72rem;
   font-weight: 800;
   color: #6b5b4a;
 }
 
 .config-row input {
   width: 68px;
-  padding: 6px;
+  padding: 5px;
   border: 2px solid #d6c9ad;
-  border-radius: 10px;
+  border-radius: 9px;
   text-align: center;
   font-family: inherit;
   font-weight: 900;
-  font-size: 0.92rem;
+  font-size: 0.9rem;
   color: #3d3022;
   background: #ffffff;
   outline: none;
@@ -518,16 +719,17 @@ body.hoguera-mode .sun-beams {
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
+  margin-bottom: 12px;
 }
 
 .btn {
   font-family: inherit;
   border: none;
   border-radius: 999px;
-  padding: 10px 20px;
+  padding: 9px 17px;
   font-weight: 900;
-  font-size: 0.9rem;
+  font-size: 0.86rem;
   cursor: pointer;
   transition: transform 0.1s ease, filter 0.15s ease;
 }
@@ -538,6 +740,11 @@ body.hoguera-mode .sun-beams {
 
 .btn:active {
   transform: translateY(2px);
+}
+
+.btn-sm {
+  padding: 6px 12px;
+  font-size: 0.78rem;
 }
 
 .btn-green {
@@ -564,5 +771,234 @@ body.hoguera-mode .sun-beams {
   background: #f5efe0;
   color: #5b4a3a;
   border: 2px solid #e0d4b8;
-  padding: 8px 16px;
+  padding: 7px 14px;
+}
+
+/* ==========================================================================
+   PLANIFICADOR / COLA DE BLOQUES DE ESTUDIO
+   ========================================================================== */
+.blocks-planner {
+  background: #f6f0e1;
+  border: 2px solid #e2d6ba;
+  border-radius: 16px;
+  padding: 10px 12px;
+  text-align: left;
+}
+
+.planner-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.planner-title {
+  font-size: 0.8rem;
+  font-weight: 900;
+  color: #5b4a3a;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.btn-add-toggle {
+  font-family: inherit;
+  background: #ffffff;
+  border: 1.5px solid #d5c7a7;
+  color: #40853e;
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 0.74rem;
+  font-weight: 900;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.btn-add-toggle:hover {
+  background: #eaf5e8;
+  border-color: var(--ac-green);
+}
+
+/* Formulario plegable para añadir un bloque personalizado */
+.add-block-form {
+  background: #fffdf7;
+  border: 2px dashed #d6c8a8;
+  border-radius: 12px;
+  padding: 9px 10px;
+  margin-bottom: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.add-block-form.hidden {
+  display: none;
+}
+
+.add-form-presets {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.mini-chip {
+  font-family: inherit;
+  border: 1.5px solid #d8ccb0;
+  background: #f5efe0;
+  color: #5b4a3a;
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.mini-chip:hover {
+  background: #e9dfc7;
+}
+
+.add-form-fields {
+  display: grid;
+  grid-template-columns: 1.5fr 0.85fr 0.85fr;
+  gap: 6px;
+}
+
+.add-form-fields label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: #6b5b4a;
+}
+
+.add-form-fields input {
+  width: 100%;
+  padding: 5px 7px;
+  border: 1.5px solid #d6c9ad;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: #3d3022;
+  background: #ffffff;
+  outline: none;
+}
+
+.add-form-fields input:focus {
+  border-color: var(--ac-green);
+}
+
+.add-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+/* Lista de bloques */
+.blocks-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  max-height: 122px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.block-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: #fffdf8;
+  border: 1.5px solid #e3d7bc;
+  border-radius: 11px;
+  padding: 6px 9px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.block-item:hover {
+  border-color: #c7b693;
+  background: #faf5e8;
+}
+
+.block-item.active {
+  border-color: var(--ac-green);
+  background: #eef8ed;
+  box-shadow: 0 2px 0 rgba(88, 166, 86, 0.2);
+}
+
+.block-item.done {
+  opacity: 0.72;
+  background: #f4efe2;
+}
+
+.block-item-main {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  flex: 1;
+}
+
+.block-status-icon {
+  font-size: 0.85rem;
+  flex-shrink: 0;
+}
+
+.block-item-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.block-item-name {
+  font-size: 0.8rem;
+  font-weight: 900;
+  color: #3d3022;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.block-item.done .block-item-name {
+  text-decoration: line-through;
+  color: #7c6b58;
+}
+
+.block-item-times {
+  font-size: 0.71rem;
+  font-weight: 800;
+  color: #6b5b4a;
+}
+
+.block-item-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.block-del-btn {
+  border: none;
+  background: transparent;
+  color: #a3927c;
+  font-size: 0.82rem;
+  font-weight: 900;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.block-del-btn:hover {
+  background: #f5dfdc;
+  color: #b84239;
 }
