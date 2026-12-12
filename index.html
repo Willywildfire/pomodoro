@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="ca">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -14,31 +14,47 @@
   <link rel="stylesheet" href="canela-esquerra.css" />
 </head>
 <body>
+  <!-- Banner visual de aviso al cambiar de Estudio a Descanso (y viceversa) -->
+  <div id="phase-alert-banner" class="phase-alert-banner" role="status" aria-live="assertive">
+    <span id="alert-banner-icon" class="alert-banner-icon">🌙</span>
+    <div class="alert-banner-content">
+      <strong id="alert-banner-title" class="alert-banner-title">Temps de descans!</strong>
+      <span id="alert-banner-sub" class="alert-banner-sub">Comença automàticament la teva pausa.</span>
+    </div>
+    <button id="alert-banner-close" class="alert-banner-close" type="button">OK ✓</button>
+  </div>
+
   <main class="escena-pomodoro">
     <!-- Barra superior -->
     <header class="top-bar">
       <div class="pill">🍃 Pomodoro Cozy</div>
-      <div class="pill" title="Tiempo total estudiado hoy">⏳ Hoy: <span id="hoy-tiempo">0h 00m</span></div>
+      <div id="pill-hoy" class="pill" title="Temps total estudiat avui">⏳ <span id="hoy-label">Avui:</span> <span id="hoy-tiempo">0h 00m</span></div>
+
+      <!-- Selector de idioma: Català o Castellano -->
+      <div id="group-lang" class="pill-group" role="group" aria-label="Canviar idioma">
+        <button id="btn-lang-ca" class="lang-btn active" data-lang="ca" type="button" title="Català">CAT</button>
+        <button id="btn-lang-es" class="lang-btn" data-lang="es" type="button" title="Castellano">ESP</button>
+      </div>
 
       <!-- Selector de personaje: Canela o Bella -->
-      <div class="pill-group" role="group" aria-label="Elegir compañera de estudio">
+      <div id="group-char" class="pill-group" role="group" aria-label="Triar companya d'estudi">
         <button id="btn-char-canela" class="char-btn active" data-char="canela" type="button">🍃 Canela</button>
         <button id="btn-char-bella" class="char-btn" data-char="bella" type="button">🐶 Bella</button>
       </div>
 
       <!-- Selector de los 3 modos de ambiente + música suave -->
-      <div class="pill-group" role="group" aria-label="Modos de sonido y música ambiente">
-        <button class="sound-btn" data-sound="lluvia" type="button" title="Sonido suave de lluvia en la ventana">🌧️ Lluvia</button>
-        <button class="sound-btn" data-sound="hoguera" type="button" title="Ambiente nocturno con crepitar de hoguera">🔥 Hoguera</button>
-        <button class="sound-btn" data-sound="alfa" type="button" title="Ondas Alfa 10 Hz para concentración profunda">🧠 Ondas Alfa</button>
+      <div id="group-sound" class="pill-group" role="group" aria-label="Modes de so i música ambient">
+        <button id="btn-sound-lluvia" class="sound-btn" data-sound="lluvia" type="button">🌧️ Pluja</button>
+        <button id="btn-sound-hoguera" class="sound-btn" data-sound="hoguera" type="button">🔥 Foguera</button>
+        <button id="btn-sound-alfa" class="sound-btn" data-sound="alfa" type="button">🧠 Ones Alfa</button>
         <span class="divider-dot" aria-hidden="true"></span>
-        <button id="btn-music-toggle" class="music-toggle-btn" type="button" title="Añadir acordes suaves de música de estudio">🎵 Música</button>
+        <button id="btn-music-toggle" class="music-toggle-btn" type="button">🎵 Música</button>
       </div>
 
       <!-- Control de volumen del sonido ambiental -->
-      <div class="volume-pill" title="Volumen del sonido y la música">
+      <div id="pill-volume" class="volume-pill" title="Volum del so i la música">
         <span id="vol-icon">🔈</span>
-        <input id="sound-volume" type="range" min="0" max="100" value="50" aria-label="Volumen" />
+        <input id="sound-volume" type="range" min="0" max="100" value="50" aria-label="Volum" />
       </div>
     </header>
 
@@ -154,7 +170,7 @@
     </div>
 
     <!-- PERSONAJE A LA IZQUIERDA (CANELA / BELLA) -->
-    <section id="canela-click" class="canela-personatge" title="Haz clic para hablar con tu compañera" aria-label="Compañera de estudio en su escritorio">
+    <section id="canela-click" class="canela-personatge" title="Fes clic per parlar amb la teva companya" aria-label="Companya d'estudi al seu escriptori">
       <!-- CANELA -->
       <svg id="svg-canela" class="personatge-svg" viewBox="0 0 340 350" fill="none" xmlns="http://www.w3.org/2000/svg">
         <defs>
@@ -357,17 +373,17 @@
     </div>
 
     <!-- Cuadro de diálogo -->
-    <section id="dialeg-box" class="canela-dialeg" title="Haz clic para ver otro consejo" aria-live="polite">
+    <section id="dialeg-box" class="canela-dialeg" title="Fes clic per veure un altre consell" aria-live="polite">
       <span id="dialeg-nom" class="dialeg-nom">Canela 🍃</span>
-      <p id="dialeg-text">Tengo los apuntes listos y tu taza calentita. ¡Cuando quieras empezamos! 🍵</p>
+      <p id="dialeg-text">Tinc els apunts a punt i la teva tassa calentona. Quan vulguis comencem! 🍵</p>
       <span class="dialeg-next">▼</span>
     </section>
 
     <!-- Tarjeta del temporizador Pomodoro -->
-    <section class="pomodoro-card" aria-label="Temporizador Pomodoro">
+    <section id="pomodoro-card" class="pomodoro-card" aria-label="Temporitzador Pomodoro">
       <div class="tabs">
-        <button id="tab-estudio" class="tab active" type="button">📖 ESTUDIO</button>
-        <button id="tab-descanso" class="tab" type="button">🌙 DESCANSO</button>
+        <button id="tab-estudio" class="tab active" type="button">📖 ESTUDI</button>
+        <button id="tab-descanso" class="tab" type="button">🌙 DESCANS</button>
       </div>
 
       <div id="timer-display" class="timer-display">50:00</div>
@@ -377,13 +393,13 @@
       </div>
 
       <p class="bloque-info">
-        <span id="bloque-titulo" class="bloque-titulo" title="Haz clic para cambiar el nombre del bloque actual">Bloque 1 · Anatomía</span>
+        <span id="bloque-titulo" class="bloque-titulo" title="Fes clic per canviar el nom del bloc actual">Bloc 1/2 · Anatomia</span>
         <span id="badge-config" class="badge-config">50/10 min</span>
       </p>
 
       <!-- Presets rápidos para el bloque actual -->
-      <div class="presets-row" role="group" aria-label="Presets de tiempo rápidos">
-        <span class="preset-label">Presets:</span>
+      <div class="presets-row" role="group" aria-label="Presets de temps ràpids">
+        <span id="presets-label" class="preset-label">Presets:</span>
         <button class="preset-chip" data-study="25" data-break="5" type="button">25/5m</button>
         <button class="preset-chip active" data-study="50" data-break="10" type="button">50/10m</button>
         <button class="preset-chip" data-study="90" data-break="15" type="button">90/15m</button>
@@ -392,11 +408,11 @@
 
       <div class="config-row">
         <label>
-          <span>Estudio (min)</span>
+          <span id="label-input-estudio">Estudi (min)</span>
           <input id="input-estudio" type="number" min="1" max="240" value="50" />
         </label>
         <label>
-          <span>Descanso (min)</span>
+          <span id="label-input-descanso">Descans (min)</span>
           <input id="input-descanso" type="number" min="1" max="60" value="10" />
         </label>
         <button id="btn-aplicar" class="btn btn-green btn-sm" type="button">Aplicar</button>
@@ -408,42 +424,52 @@
         <button id="btn-saltar" class="btn btn-ghost" type="button">⏭ Saltar</button>
       </div>
 
+      <!-- Modo continuo automático + botón para probar el aviso -->
+      <div class="auto-mode-row">
+        <button id="btn-auto-continue" class="auto-toggle-pill" type="button">
+          🔁 Seguit: ON
+        </button>
+        <button id="btn-test-alert" class="test-alert-btn" type="button">
+          🔔 Provar avís
+        </button>
+      </div>
+
       <!-- Planificador / Cola de bloques de estudio -->
       <div class="blocks-planner">
         <div class="planner-header">
-          <span class="planner-title">📚 Plan de bloques (<span id="blocks-count">2</span>)</span>
-          <button id="btn-toggle-add-block" class="btn-add-toggle" type="button">+ Añadir bloque</button>
+          <span class="planner-title">📚 <span id="planner-title-label">Pla de blocs</span> (<span id="blocks-count">2</span>)</span>
+          <button id="btn-toggle-add-block" class="btn-add-toggle" type="button">+ Afegir bloc</button>
         </div>
 
         <!-- Formulario para crear un nuevo bloque -->
         <div id="add-block-form" class="add-block-form hidden">
           <div class="add-form-presets">
-            <span class="preset-label">Rápido:</span>
+            <span id="quick-add-label" class="preset-label">Ràpid:</span>
             <button class="mini-chip" data-study="25" data-break="5" type="button">25m + 5m</button>
             <button class="mini-chip" data-study="50" data-break="10" type="button">50m + 10m</button>
             <button class="mini-chip" data-study="120" data-break="5" type="button">2h + 5m</button>
           </div>
           <div class="add-form-fields">
             <label>
-              <span>Asignatura / Tema</span>
-              <input id="new-block-name" type="text" placeholder="Ej. Fisiología" maxlength="32" />
+              <span id="label-new-name">Assignatura / Tema</span>
+              <input id="new-block-name" type="text" placeholder="Ex. Fisiologia" maxlength="32" />
             </label>
             <label>
-              <span>Estudio (min)</span>
+              <span id="label-new-study">Estudi (min)</span>
               <input id="new-block-study" type="number" min="1" max="240" value="120" />
             </label>
             <label>
-              <span>Descanso (min)</span>
+              <span id="label-new-break">Descans (min)</span>
               <input id="new-block-break" type="number" min="1" max="60" value="5" />
             </label>
           </div>
           <div class="add-form-actions">
-            <button id="btn-cancel-add-block" class="btn btn-ghost btn-sm" type="button">Cancelar</button>
-            <button id="btn-save-new-block" class="btn btn-green btn-sm" type="button">✓ Añadir a la cola</button>
+            <button id="btn-cancel-add-block" class="btn btn-ghost btn-sm" type="button">Cancel·lar</button>
+            <button id="btn-save-new-block" class="btn btn-green btn-sm" type="button">✓ Afegir a la cua</button>
           </div>
         </div>
 
-        <ul id="blocks-list" class="blocks-list" aria-label="Lista de bloques de estudio"></ul>
+        <ul id="blocks-list" class="blocks-list" aria-label="Llista de blocs d'estudi"></ul>
       </div>
     </section>
   </main>

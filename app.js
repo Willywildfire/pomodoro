@@ -1,5 +1,6 @@
 const display = document.getElementById("timer-display");
 const progressFill = document.getElementById("progress-fill");
+const pomodoroCard = document.getElementById("pomodoro-card");
 const btnIniciar = document.getElementById("btn-iniciar");
 const btnReiniciar = document.getElementById("btn-reiniciar");
 const btnSaltar = document.getElementById("btn-saltar");
@@ -9,6 +10,8 @@ const inputDescanso = document.getElementById("input-descanso");
 const badgeConfig = document.getElementById("badge-config");
 const bloqueTitulo = document.getElementById("bloque-titulo");
 const hoyTiempoEl = document.getElementById("hoy-tiempo");
+const hoyLabelEl = document.getElementById("hoy-label");
+const pillHoy = document.getElementById("pill-hoy");
 const dialegText = document.getElementById("dialeg-text");
 const dialegNom = document.getElementById("dialeg-nom");
 const dialegBox = document.getElementById("dialeg-box");
@@ -16,6 +19,19 @@ const canelaClick = document.getElementById("canela-click");
 const tabEstudio = document.getElementById("tab-estudio");
 const tabDescanso = document.getElementById("tab-descanso");
 const presetChips = document.querySelectorAll(".preset-chip");
+
+// Elementos de idioma
+const btnLangCa = document.getElementById("btn-lang-ca");
+const btnLangEs = document.getElementById("btn-lang-es");
+
+// Elementos de aviso visual y modo continuo
+const phaseAlertBanner = document.getElementById("phase-alert-banner");
+const alertBannerIcon = document.getElementById("alert-banner-icon");
+const alertBannerTitle = document.getElementById("alert-banner-title");
+const alertBannerSub = document.getElementById("alert-banner-sub");
+const alertBannerClose = document.getElementById("alert-banner-close");
+const btnAutoContinue = document.getElementById("btn-auto-continue");
+const btnTestAlert = document.getElementById("btn-test-alert");
 
 // Elementos del planificador de bloques
 const blocksCountEl = document.getElementById("blocks-count");
@@ -29,6 +45,16 @@ const btnCancelAddBlock = document.getElementById("btn-cancel-add-block");
 const btnSaveNewBlock = document.getElementById("btn-save-new-block");
 const miniChips = document.querySelectorAll(".mini-chip");
 
+// Etiquetas traducibles extra
+const plannerTitleLabel = document.getElementById("planner-title-label");
+const quickAddLabel = document.getElementById("quick-add-label");
+const labelInputEstudio = document.getElementById("label-input-estudio");
+const labelInputDescanso = document.getElementById("label-input-descanso");
+const labelNewName = document.getElementById("label-new-name");
+const labelNewStudy = document.getElementById("label-new-study");
+const labelNewBreak = document.getElementById("label-new-break");
+const pillVolume = document.getElementById("pill-volume");
+
 // Selector de personaje
 const btnCharCanela = document.getElementById("btn-char-canela");
 const btnCharBella = document.getElementById("btn-char-bella");
@@ -37,12 +63,175 @@ const svgBella = document.getElementById("svg-bella");
 
 // Selector de 3 modos de sonido ambiental + música suave
 const soundBtns = document.querySelectorAll(".sound-btn");
+const btnSoundLluvia = document.getElementById("btn-sound-lluvia");
+const btnSoundHoguera = document.getElementById("btn-sound-hoguera");
+const btnSoundAlfa = document.getElementById("btn-sound-alfa");
 const btnMusicToggle = document.getElementById("btn-music-toggle");
 const volumeSlider = document.getElementById("sound-volume");
 const volIcon = document.getElementById("vol-icon");
 
 // ============================================================================
-// ESTADO DE LA COLA DE BLOQUES DE ESTUDIO (con persistencia en localStorage)
+// SISTEMA BILINGÜE (CATALÀ 'ca' <-> CASTELLANO 'es')
+// ============================================================================
+const LANG_STORAGE_KEY = "pomodoro_cozy_lang_v1";
+let currentLang = localStorage.getItem(LANG_STORAGE_KEY) || "ca";
+if (currentLang !== "ca" && currentLang !== "es") currentLang = "ca";
+
+const I18N = {
+  ca: {
+    hoyLabel: "Avui:",
+    hoyTooltip: "Temps total estudiat avui",
+    soundLluvia: "🌧️ Pluja",
+    soundLluviaTip: "So suau de pluja a la finestra",
+    soundHoguera: "🔥 Foguera",
+    soundHogueraTip: "Ambient nocturn amb crepitar de foguera",
+    soundAlfa: "🧠 Ones Alfa",
+    soundAlfaTip: "Ones Alfa 10 Hz per a concentració profunda",
+    music: "🎵 Música",
+    musicTip: "Afegir acords suaus de música d'estudi",
+    volumeTip: "Volum del so i la música",
+    charHoverTip: "Fes clic per parlar amb la teva companya",
+    dialegHoverTip: "Fes clic per veure un altre consell",
+    tabEstudio: "📖 ESTUDI",
+    tabDescanso: "🌙 DESCANS",
+    blockWord: "Bloc",
+    blockTitleTip: "Fes clic per canviar el nom del bloc actual",
+    inputEstudio: "Estudi (min)",
+    inputDescanso: "Descans (min)",
+    aplicar: "Aplicar",
+    iniciar: "▶ Iniciar",
+    pausar: "⏸ Pausar",
+    reiniciar: "↻ Reiniciar",
+    saltar: "⏭ Saltar",
+    autoOn: "🔁 Seguit: ON",
+    autoOff: "⏸ Seguit: OFF",
+    autoTip: "En acabar estudi passa sol a descans, i després al següent bloc sense tocar Play",
+    testAlert: "🔔 Provar avís",
+    testAlertTip: "Escolta i comprova l'avís de canvi de fase",
+    plannerTitle: "Pla de blocs",
+    addBlockBtn: "+ Afegir bloc",
+    quickLabel: "Ràpid:",
+    newNameLabel: "Assignatura / Tema",
+    newNamePlaceholder: "Ex. Fisiologia",
+    cancel: "Cancel·lar",
+    saveBlock: "✓ Afegir a la cua",
+    deleteBlockTip: "Eliminar bloc",
+    itemStudy: "estudi",
+    itemBreak: "descans",
+    flashBreak: "🔔 DESCANS! · ",
+    flashStudy: "🔔 A ESTUDIAR! · ",
+    flashDone: "🎉 COMPLETAT! · ",
+    autoOnMsg: "🔁 Mode seguit activat: en acabar estudi passaré sola a descans, i després al següent bloc sense tocar Play.",
+    autoOffMsg: "⏸ Mode seguit desactivat: pausaré el rellotge en acabar cada fase fins que premis Iniciar.",
+    testBannerTitle: "🌙 Exemple d'avís: Temps de descans!",
+    testBannerSub: "Així t'avisaré en passar d'estudi a descans automàticament.",
+    testDialogue: "🔔 Així sona i es veu l'avís quan canviem de fase!",
+    allDoneTitle: "🎉 Tots els blocs completats!",
+    allDoneSub: "Has acabat tota la teva sessió d'estudi planificada.",
+    toBreakTitle: (m) => `🌙 Temps de descans! (${m} min)`,
+    toBreakSubAuto: (name) => `Has completat "${name}". La pausa ha començat automàticament.`,
+    toBreakSubManual: (name) => `Has completat "${name}". Prem Iniciar per al teu descans.`,
+    toStudyTitle: (num, name) => `📖 Tornem a estudiar! Bloc ${num}: ${name}`,
+    toStudySubAuto: (m) => `Bloc de ${m} min iniciat automàticament.`,
+    toStudyTitleManual: (name) => `📖 Descans acabat! Següent: ${name}`,
+    toStudySubManual: (m) => `Prem Iniciar per començar els teus ${m} min d'estudi.`,
+    keepOneBlock: "Necessites mantenir com a mínim 1 bloc a la sessió! Pots editar-ne els minuts a dalt. ✏️",
+    blockUpdated: (s, b) => `Bloc actualitzat a ${s} min estudi / ${b} min descans! 📋`,
+    blockAdded: (name, sLabel, b) => `Afegit "${name}" (${sLabel} + ${b}m descans) al teu pla! 📚✨`,
+    promptRename: "Nom de l'assignatura o bloc:",
+    langSwitched: "Idioma canviat a català! 🍃✨"
+  },
+  es: {
+    hoyLabel: "Hoy:",
+    hoyTooltip: "Tiempo total estudiado hoy",
+    soundLluvia: "🌧️ Lluvia",
+    soundLluviaTip: "Sonido suave de lluvia en la ventana",
+    soundHoguera: "🔥 Hoguera",
+    soundHogueraTip: "Ambiente nocturno con crepitar de hoguera",
+    soundAlfa: "🧠 Ondas Alfa",
+    soundAlfaTip: "Ondas Alfa 10 Hz para concentración profunda",
+    music: "🎵 Música",
+    musicTip: "Añadir acordes suaves de música de estudio",
+    volumeTip: "Volumen del sonido y la música",
+    charHoverTip: "Haz clic para hablar con tu compañera",
+    dialegHoverTip: "Haz clic para ver otro consejo",
+    tabEstudio: "📖 ESTUDIO",
+    tabDescanso: "🌙 DESCANSO",
+    blockWord: "Bloque",
+    blockTitleTip: "Haz clic para cambiar el nombre del bloque actual",
+    inputEstudio: "Estudio (min)",
+    inputDescanso: "Descanso (min)",
+    aplicar: "Aplicar",
+    iniciar: "▶ Iniciar",
+    pausar: "⏸ Pausar",
+    reiniciar: "↻ Reiniciar",
+    saltar: "⏭ Saltar",
+    autoOn: "🔁 Seguido: ON",
+    autoOff: "⏸ Seguido: OFF",
+    autoTip: "Al terminar estudio pasa solo a descanso, y luego al siguiente bloque sin tocar Play",
+    testAlert: "🔔 Probar aviso",
+    testAlertTip: "Escucha y comprueba el aviso de cambio de fase",
+    plannerTitle: "Plan de bloques",
+    addBlockBtn: "+ Añadir bloque",
+    quickLabel: "Rápido:",
+    newNameLabel: "Asignatura / Tema",
+    newNamePlaceholder: "Ej. Fisiología",
+    cancel: "Cancelar",
+    saveBlock: "✓ Añadir a la cola",
+    deleteBlockTip: "Eliminar bloque",
+    itemStudy: "estudio",
+    itemBreak: "descanso",
+    flashBreak: "🔔 ¡DESCANSO! · ",
+    flashStudy: "🔔 ¡A ESTUDIAR! · ",
+    flashDone: "🎉 ¡COMPLETADO! · ",
+    autoOnMsg: "🔁 Modo seguido activado: al acabar estudio pasaré sola a descanso, y luego al siguiente bloque sin tocar Play.",
+    autoOffMsg: "⏸ Modo seguido desactivado: pausaré el reloj al acabar cada fase hasta que pulses Iniciar.",
+    testBannerTitle: "🌙 Ejemplo de aviso: ¡Tiempo de descanso!",
+    testBannerSub: "Así te avisaré al pasar de estudio a descanso automáticamente.",
+    testDialogue: "🔔 ¡Así suena y se ve el aviso cuando cambiamos de fase!",
+    allDoneTitle: "🎉 ¡Todos los bloques completados!",
+    allDoneSub: "Has terminado toda tu sesión de estudio planificada.",
+    toBreakTitle: (m) => `🌙 ¡Tiempo de descanso! (${m} min)`,
+    toBreakSubAuto: (name) => `Has completado "${name}". La pausa ha empezado automáticamente.`,
+    toBreakSubManual: (name) => `Has completado "${name}". Pulsa Iniciar para tu descanso.`,
+    toStudyTitle: (num, name) => `📖 ¡Vuelta al estudio! Bloque ${num}: ${name}`,
+    toStudySubAuto: (m) => `Bloque de ${m} min iniciado automáticamente.`,
+    toStudyTitleManual: (name) => `📖 ¡Descanso terminado! Siguiente: ${name}`,
+    toStudySubManual: (m) => `Pulsa Iniciar para comenzar tus ${m} min de estudio.`,
+    keepOneBlock: "¡Necesitas mantener al menos 1 bloque en tu sesión! Puedes editar sus minutos arriba. ✏️",
+    blockAdded: (name, sLabel, b) => `¡Añadido "${name}" (${sLabel} + ${b}m descanso) a tu plan! 📚✨`,
+    blockUpdated: (s, b) => `¡Bloque actualizado a ${s} min estudio / ${b} min descanso! 📋`,
+    promptRename: "Nombre de la asignatura o bloque:",
+    langSwitched: "¡Idioma cambiado a castellano! 🍃✨"
+  }
+};
+
+function t() {
+  return I18N[currentLang];
+}
+
+// ============================================================================
+// MODO CONTINUO (SEGUIDO SIN DARLE A PLAY)
+// ============================================================================
+const AUTO_CONTINUE_KEY = "pomodoro_cozy_auto_continue_v1";
+let autoContinue = localStorage.getItem(AUTO_CONTINUE_KEY) !== "false";
+
+function updateAutoContinueUI() {
+  const tr = t();
+  btnAutoContinue.textContent = autoContinue ? tr.autoOn : tr.autoOff;
+  btnAutoContinue.title = tr.autoTip;
+  btnAutoContinue.classList.toggle("off", !autoContinue);
+}
+
+btnAutoContinue.addEventListener("click", () => {
+  autoContinue = !autoContinue;
+  localStorage.setItem(AUTO_CONTINUE_KEY, String(autoContinue));
+  updateAutoContinueUI();
+  escriureDialeg(autoContinue ? t().autoOnMsg : t().autoOffMsg);
+});
+
+// ============================================================================
+// ESTADO DE LA COLA DE BLOQUES DE ESTUDIO
 // ============================================================================
 const BLOCKS_STORAGE_KEY = "pomodoro_cozy_blocks_v1";
 
@@ -54,10 +243,15 @@ function loadBlocksQueue() {
       if (Array.isArray(parsed) && parsed.length > 0) return parsed;
     }
   } catch (e) {}
-  return [
-    { id: 1, name: "Anatomía", studyMin: 50, breakMin: 10, done: false },
-    { id: 2, name: "Repaso profundo", studyMin: 120, breakMin: 5, done: false }
-  ];
+  return currentLang === "ca"
+    ? [
+        { id: 1, name: "Anatomia", studyMin: 50, breakMin: 10, done: false },
+        { id: 2, name: "Repàs profund", studyMin: 120, breakMin: 5, done: false }
+      ]
+    : [
+        { id: 1, name: "Anatomía", studyMin: 50, breakMin: 10, done: false },
+        { id: 2, name: "Repaso profundo", studyMin: 120, breakMin: 5, done: false }
+      ];
 }
 
 let blocksQueue = loadBlocksQueue();
@@ -72,7 +266,8 @@ function saveBlocksQueue() {
 
 function getCurrentBlock() {
   if (!blocksQueue.length) {
-    blocksQueue = [{ id: Date.now(), name: "Estudio", studyMin: 50, breakMin: 10, done: false }];
+    const defaultName = currentLang === "ca" ? "Estudi" : "Estudio";
+    blocksQueue = [{ id: Date.now(), name: defaultName, studyMin: 50, breakMin: 10, done: false }];
     activeBlockIndex = 0;
   }
   if (activeBlockIndex >= blocksQueue.length) {
@@ -96,34 +291,35 @@ function formatDurationBadge(mins) {
 // ============================================================================
 // TEMPORIZADOR DE ALTA PRECISIÓN BASADO EN RELOJ REAL (Date.now())
 // ============================================================================
-let modo = "estudio"; // "estudio" | "descanso"
+let modo = "estudio";
 let segonsTotals = getCurrentBlock().studyMin * 60;
 let segonsRestants = segonsTotals;
 let isRunning = false;
 let endTimestamp = null;
 let tickIntervalId = null;
 let typingInterval = null;
+let alertBannerTimeout = null;
+let titleFlashTimeout = null;
+let titleFlashPrefix = "";
 
-// Tiempo acumulado hoy
 const todayKey = "pomodoro_cozy_" + new Date().toISOString().slice(0, 10);
 let minutsEstudiatsAvui = Number(localStorage.getItem(todayKey) || 0);
 
 // ============================================================================
-// MOTOR DE SONIDO AMBIENTAL + MÚSICA COZY (Web Audio API 100% offline iPad)
+// MOTOR DE SONIDO AMBIENTAL + MÚSICA COZY + AVISOS DE CAMBIO DE FASE
 // ============================================================================
 let audioCtx = null;
 let masterBusGain = null;
 let ambientBusGain = null;
 let musicBusGain = null;
 
-let activeSoundMode = null; // null | "lluvia" | "hoguera" | "alfa"
+let activeSoundMode = null;
 let isMusicEnabled = false;
 
 let activeAmbientNodes = [];
 let activeAmbientTimers = [];
 let musicIntervalId = null;
 let musicChordIndex = 0;
-let scheduledFinishNodes = [];
 
 function ensureAudioGraph() {
   if (!audioCtx) {
@@ -150,7 +346,6 @@ function ensureAudioGraph() {
   return audioCtx;
 }
 
-// Desbloqueo automático de audio en iPadOS Safari al primer toque
 function unlockAudioOnFirstGesture() {
   const ctx = ensureAudioGraph();
   if (ctx && (ctx.state === "suspended" || ctx.state === "interrupted")) {
@@ -166,40 +361,156 @@ function getSliderVolume() {
   return Number(volumeSlider.value) / 100;
 }
 
-function cancelScheduledFinishChime() {
-  scheduledFinishNodes.forEach((node) => {
-    try {
-      node.stop();
-      node.disconnect();
-    } catch (e) {}
-  });
-  scheduledFinishNodes = [];
-}
-
-function scheduleFinishChimeInSeconds(delaySeconds) {
-  cancelScheduledFinishChime();
+// ============================================================================
+// SISTEMA DE AVISO SONORO, VISUAL Y NOTIFICACIÓN AL CAMBIAR DE FASE
+// ============================================================================
+function playTransitionChime(alertType = "toBreak") {
   try {
     const ctx = ensureAudioGraph();
-    if (!ctx || delaySeconds <= 0) return;
-    const startAt = ctx.currentTime + delaySeconds;
-    const notes = [523.25, 659.25, 783.99, 1046.5];
+    if (!ctx) return;
 
-    notes.forEach((freq, i) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(freq, startAt + i * 0.11);
-      gain.gain.setValueAtTime(0.0001, startAt + i * 0.11);
-      gain.gain.exponentialRampToValueAtTime(0.09, startAt + i * 0.11 + 0.03);
-      gain.gain.exponentialRampToValueAtTime(0.0001, startAt + i * 0.11 + 0.36);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(startAt + i * 0.11);
-      osc.stop(startAt + i * 0.11 + 0.38);
-      scheduledFinishNodes.push(osc, gain);
-    });
+    const triggerNotes = () => {
+      const now = ctx.currentTime;
+      let sequence;
+      if (alertType === "toBreak") {
+        sequence = [
+          { freq: 659.25, t: 0.00, dur: 0.32 },
+          { freq: 523.25, t: 0.14, dur: 0.32 },
+          { freq: 392.00, t: 0.28, dur: 0.38 },
+          { freq: 523.25, t: 0.44, dur: 0.55 },
+          { freq: 659.25, t: 0.82, dur: 0.30 },
+          { freq: 783.99, t: 0.98, dur: 0.65 }
+        ];
+      } else if (alertType === "toStudy") {
+        sequence = [
+          { freq: 523.25, t: 0.00, dur: 0.26 },
+          { freq: 659.25, t: 0.13, dur: 0.26 },
+          { freq: 783.99, t: 0.26, dur: 0.28 },
+          { freq: 1046.50, t: 0.40, dur: 0.60 },
+          { freq: 783.99, t: 0.72, dur: 0.24 },
+          { freq: 1046.50, t: 0.88, dur: 0.65 }
+        ];
+      } else {
+        sequence = [
+          { freq: 523.25, t: 0.00, dur: 0.22 },
+          { freq: 659.25, t: 0.12, dur: 0.22 },
+          { freq: 783.99, t: 0.24, dur: 0.22 },
+          { freq: 1046.50, t: 0.36, dur: 0.45 },
+          { freq: 880.00, t: 0.66, dur: 0.25 },
+          { freq: 1046.50, t: 0.84, dur: 0.75 }
+        ];
+      }
+
+      const vol = Math.max(0.18, Math.min(0.45, getSliderVolume() * 0.55));
+
+      sequence.forEach((n) => {
+        const osc = ctx.createOscillator();
+        const overtone = ctx.createOscillator();
+        const gain = ctx.createGain();
+
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(n.freq, now + n.t);
+
+        overtone.type = "triangle";
+        overtone.frequency.setValueAtTime(n.freq * 2, now + n.t);
+
+        const overtoneGain = ctx.createGain();
+        overtoneGain.gain.value = 0.22;
+
+        gain.gain.setValueAtTime(0.0001, now + n.t);
+        gain.gain.exponentialRampToValueAtTime(vol, now + n.t + 0.025);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + n.t + n.dur);
+
+        osc.connect(gain);
+        overtone.connect(overtoneGain);
+        overtoneGain.connect(gain);
+        gain.connect(ctx.destination);
+
+        osc.start(now + n.t);
+        overtone.start(now + n.t);
+        osc.stop(now + n.t + n.dur + 0.03);
+        overtone.stop(now + n.t + n.dur + 0.03);
+      });
+    };
+
+    if (ctx.state === "running") {
+      triggerNotes();
+    } else {
+      ctx.resume().then(triggerNotes).catch(() => {});
+    }
   } catch (e) {}
 }
+
+function showPhaseAlertBanner(alertType, title, subtitle) {
+  if (alertBannerTimeout) clearTimeout(alertBannerTimeout);
+  const tr = t();
+
+  phaseAlertBanner.classList.remove("alert-descanso", "alert-estudio", "alert-completado");
+  if (alertType === "toBreak") {
+    alertBannerIcon.textContent = "🌙";
+    phaseAlertBanner.classList.add("alert-descanso");
+    titleFlashPrefix = tr.flashBreak;
+  } else if (alertType === "toStudy") {
+    alertBannerIcon.textContent = "📖";
+    phaseAlertBanner.classList.add("alert-estudio");
+    titleFlashPrefix = tr.flashStudy;
+  } else {
+    alertBannerIcon.textContent = "🎉";
+    phaseAlertBanner.classList.add("alert-completado");
+    titleFlashPrefix = tr.flashDone;
+  }
+
+  alertBannerTitle.textContent = title;
+  alertBannerSub.textContent = subtitle;
+  phaseAlertBanner.classList.add("visible");
+
+  pomodoroCard.classList.remove("card-alert-flash");
+  void pomodoroCard.offsetWidth;
+  pomodoroCard.classList.add("card-alert-flash");
+
+  if (navigator.vibrate) {
+    try {
+      navigator.vibrate([220, 110, 220]);
+    } catch (e) {}
+  }
+
+  if ("Notification" in window && Notification.permission === "granted") {
+    try {
+      const notif = new Notification(title, {
+        body: subtitle,
+        tag: "pomodoro-cozy-phase",
+        renotify: true
+      });
+      setTimeout(() => notif.close(), 8000);
+    } catch (e) {}
+  }
+
+  if (titleFlashTimeout) clearTimeout(titleFlashTimeout);
+  titleFlashTimeout = setTimeout(() => {
+    titleFlashPrefix = "";
+    actualitzarPantalla();
+  }, 12000);
+
+  alertBannerTimeout = setTimeout(() => {
+    phaseAlertBanner.classList.remove("visible");
+  }, 14000);
+}
+
+alertBannerClose.addEventListener("click", () => {
+  phaseAlertBanner.classList.remove("visible");
+  titleFlashPrefix = "";
+  actualitzarPantalla();
+});
+
+btnTestAlert.addEventListener("click", () => {
+  if ("Notification" in window && Notification.permission === "default") {
+    Notification.requestPermission().catch(() => {});
+  }
+  const tr = t();
+  playTransitionChime("toBreak");
+  showPhaseAlertBanner("toBreak", tr.testBannerTitle, tr.testBannerSub);
+  escriureDialeg(tr.testDialogue);
+});
 
 function stopAmbientSoundNodes() {
   activeAmbientTimers.forEach((id) => clearInterval(id));
@@ -249,8 +560,8 @@ function createNoiseBuffer(ctx, type = "pink", durationSec = 4) {
 
   const fadeSamples = Math.floor(sampleRate * 0.15);
   for (let i = 0; i < fadeSamples; i++) {
-    const t = i / fadeSamples;
-    data[i] = data[i] * t + data[length - fadeSamples + i] * (1 - t);
+    const ratio = i / fadeSamples;
+    data[i] = data[i] * ratio + data[length - fadeSamples + i] * (1 - ratio);
   }
 
   return buffer;
@@ -362,7 +673,7 @@ function startOndasAlfaSound(ctx, dest) {
   oscL.type = "sine";
   oscR.type = "sine";
   oscL.frequency.value = 200;
-  oscR.frequency.value = 210; // Diferencia de 10 Hz = Ondas Alfa
+  oscR.frequency.value = 210;
 
   const harmL = ctx.createOscillator();
   const harmR = ctx.createOscillator();
@@ -414,6 +725,10 @@ function startOndasAlfaSound(ctx, dest) {
   );
 }
 
+function getPersonaData() {
+  return PERSONATGES[personatgeActual][currentLang];
+}
+
 function setAmbientMode(newMode) {
   const ctx = ensureAudioGraph();
   const targetMode = activeSoundMode === newMode ? null : newMode;
@@ -430,7 +745,7 @@ function setAmbientMode(newMode) {
 
   stopAmbientSoundNodes();
 
-  const p = PERSONATGES[personatgeActual];
+  const p = getPersonaData();
   if (!targetMode) {
     escriureDialeg(p.soOff);
     return;
@@ -464,13 +779,13 @@ function setAmbientMode(newMode) {
 }
 
 // ============================================================================
-// CAPA OPCIONAL DE MÚSICA SUAVE DE ESTUDIO (Acordes cálidos estilo Animal Crossing)
+// CAPA OPCIONAL DE MÚSICA SUAVE DE ESTUDIO
 // ============================================================================
 const COZY_CHORDS = [
-  [174.61, 220.00, 261.63, 329.63], // Fmaj7
-  [164.81, 196.00, 246.94, 293.66], // Em7
-  [146.83, 174.61, 220.00, 261.63], // Dm7
-  [130.81, 196.00, 246.94, 329.63]  // Cmaj7
+  [174.61, 220.00, 261.63, 329.63],
+  [164.81, 196.00, 246.94, 293.66],
+  [146.83, 174.61, 220.00, 261.63],
+  [130.81, 196.00, 246.94, 329.63]
 ];
 
 function playCozyChordStep(ctx) {
@@ -512,7 +827,7 @@ function toggleCozyMusic() {
     musicIntervalId = null;
   }
 
-  const p = PERSONATGES[personatgeActual];
+  const p = getPersonaData();
   if (!isMusicEnabled) {
     if (ctx && musicBusGain) {
       const now = ctx.currentTime;
@@ -557,64 +872,132 @@ volumeSlider.addEventListener("input", () => {
 });
 
 // ============================================================================
-// PERSONALIDADES Y DIÁLOGOS (Canela & Bella)
+// PERSONALIDADES Y DIÁLOGOS BILINGÜES (Canela & Bella en Català y Castellano)
 // ============================================================================
 const PERSONATGES = {
   canela: {
     etiqueta: "Canela 🍃",
     isBella: false,
-    salutacioCanvi: "¡Hola! Ya tengo los apuntes listos y tu taza calentita. ¡Cuando quieras empezamos! 🍵",
-    consells: [
-      "Tengo los apuntes listos y tu taza calentita. ¡Cuando quieras empezamos! 🍵",
-      "Recuerda mantener la espalda recta y beber un poquito de agua. ¡Vas genial! 🍃",
-      "Cada bloque completado te acerca un pasito más a dominar todo el temario. ✨",
-      "Si te atascas en un concepto difícil, respira hondo y divídelo en partes pequeñas. ✏️",
-      "¡Aquí sigo tomando notas a tu lado! Tú concéntrate que yo vigilo el reloj. ⏰"
-    ],
-    iniciEstudi: (mat, mins) => `¡Empezamos con ${mat} (${mins} min)! Yo me quedo aquí tomando apuntes contigo. ✏️🍃`,
-    iniciDescans: (mins) => `¡A descansar ${mins} min! Aprovecha para desconectar un ratito. 🍵`,
-    pausa: "Temporizador en pausa. Aquí te espero sin prisa hasta que vuelvas. ☕",
-    blocCompletat: (mins, breakMins) => `¡Bloque completado! Has estudiado ${mins} min seguidos. ¡Te toca ${breakMins} min de descanso! 🍵✨`,
-    descansAcabat: (num, mat, mins) => `¡Descanso terminado! Vamos a por el Bloque ${num} · ${mat} (${mins} min). ¡Tú puedes! 🍃`,
-    llestEstudi: (num, mat, mins) => `Listos para el Bloque ${num} · ${mat} (${mins} min). ¡Dale a Iniciar cuando quieras! ✏️`,
-    llestDescans: (mins) => `Modo descanso activado (${mins} min). Estira los hombros y descansa la vista. 🌙`,
-    novaMateria: (mat) => `¡Apuntado! Preparamos la mesa para estudiar ${mat}. 📖`,
-    modesSo: {
-      lluvia: "🌧️ Modo Lluvia activado: qué paz da escuchar las gotitas caer en la ventana mientras estudias.",
-      hoguera: "🔥 Modo Hoguera activado: he encendido la lamparita y el fuego para una sesión súper acogedora.",
-      alfa: "🧠 Modo Ondas Alfa (10 Hz) activado: frecuencia suave ideal para concentración profunda."
+    ca: {
+      salutacioCanvi: "Hola! Ja tinc els apunts a punt i la teva tassa calentona. Quan vulguis comencem! 🍵",
+      consells: [
+        "Tinc els apunts a punt i la teva tassa calentona. Quan vulguis comencem! 🍵",
+        "Recorda mantenir l'esquena recta i beure una mica d'aigua. Vas genial! 🍃",
+        "Cada bloc completat t'apropa una miqueta més a dominar tot el temari. ✨",
+        "Si t'encalles en un concepte difícil, respira fons i divideix-lo en parts petites. ✏️",
+        "Aquí segueixo prenent notes al teu costat! Tu concentra't que jo vigilo el rellotge. ⏰"
+      ],
+      iniciEstudi: (mat, mins) => `Comencem amb ${mat} (${mins} min)! Jo em quedo aquí prenent apunts amb tu. ✏️🍃`,
+      iniciDescans: (mins) => `A descansar ${mins} min! Aprofita per desconnectar una estoneta. 🍵`,
+      pausa: "Temporitzador en pausa. Aquí t'espero sense pressa fins que tornis. ☕",
+      blocCompletatAuto: (mins, breakMins) => `🔔 Temps de descans! Has completat ${mins} min seguits. Ja he iniciat la teva pausa de ${breakMins} min. 🍵✨`,
+      blocCompletatManual: (mins, breakMins) => `🔔 Bloc completat! Has estudiat ${mins} min. Prem Iniciar quan vulguis començar els teus ${breakMins} min de descans. 🍵`,
+      descansAcabatAuto: (num, mat, mins) => `🔔 Descans acabat! Ja he posat en marxa el Bloc ${num} · ${mat} (${mins} min). Tu pots! 🍃`,
+      descansAcabatManual: (num, mat, mins) => `🔔 Descans acabat! Prem Iniciar per començar el Bloc ${num} · ${mat} (${mins} min). 🍃`,
+      sessioCompletada: () => `🎉 Enhorabona! Has completat tots els blocs planificats de la teva sessió. Et mereixes un gran aplaudiment! ✨🍵`,
+      llestEstudi: (num, mat, mins) => `A punt per al Bloc ${num} · ${mat} (${mins} min). Dóna-li a Iniciar quan vulguis! ✏️`,
+      llestDescans: (mins) => `Mode descans activat (${mins} min). Estira les espatlles i descansa la vista. 🌙`,
+      novaMateria: (mat) => `Apuntat! Preparem la taula per estudiar ${mat}. 📖`,
+      modesSo: {
+        lluvia: "🌧️ Mode Pluja activat: quina pau fa sentir les gotetes caure a la finestra mentre estudies.",
+        hoguera: "🔥 Mode Foguera activat: he encès la llumeta i el foc per a una sessió súper acollidora.",
+        alfa: "🧠 Mode Ones Alfa (10 Hz) activat: freqüència suau ideal per a concentració profunda."
+      },
+      soOff: "☀️ So ambient apagat. Tornem a la llum natural del dia!",
+      musicaOn: "🎵 Música suau d'estudi activada. La pots combinar amb Pluja, Foguera o Ones Alfa.",
+      musicaOff: "🎵 Música suau pausada."
     },
-    soOff: "☀️ Sonido ambiente apagado. ¡Volvemos a la luz natural del día!",
-    musicaOn: "🎵 Música suave de estudio activada. Puedes combinarla con Lluvia, Hoguera u Ondas Alfa.",
-    musicaOff: "🎵 Música suave pausada."
+    es: {
+      salutacioCanvi: "¡Hola! Ya tengo los apuntes listos y tu taza calentita. ¡Cuando quieras empezamos! 🍵",
+      consells: [
+        "Tengo los apuntes listos y tu taza calentita. ¡Cuando quieras empezamos! 🍵",
+        "Recuerda mantener la espalda recta y beber un poquito de agua. ¡Vas genial! 🍃",
+        "Cada bloque completado te acerca un pasito más a dominar todo el temario. ✨",
+        "Si te atascas en un concepto difícil, respira hondo y divídelo en partes pequeñas. ✏️",
+        "¡Aquí sigo tomando notas a tu lado! Tú concéntrate que yo vigilo el reloj. ⏰"
+      ],
+      iniciEstudi: (mat, mins) => `¡Empezamos con ${mat} (${mins} min)! Yo me quedo aquí tomando apuntes contigo. ✏️🍃`,
+      iniciDescans: (mins) => `¡A descansar ${mins} min! Aprovecha para desconectar un ratito. 🍵`,
+      pausa: "Temporizador en pausa. Aquí te espero sin prisa hasta que vuelvas. ☕",
+      blocCompletatAuto: (mins, breakMins) => `🔔 ¡Tiempo de descanso! Has completado ${mins} min seguidos. Ya he iniciado tu pausa de ${breakMins} min. 🍵✨`,
+      blocCompletatManual: (mins, breakMins) => `🔔 ¡Bloque completado! Has estudiado ${mins} min. Pulsa Iniciar cuando quieras empezar tus ${breakMins} min de descanso. 🍵`,
+      descansAcabatAuto: (num, mat, mins) => `🔔 ¡Descanso terminado! Ya he puesto en marcha el Bloque ${num} · ${mat} (${mins} min). ¡Tú puedes! 🍃`,
+      descansAcabatManual: (num, mat, mins) => `🔔 ¡Descanso terminado! Pulsa Iniciar para empezar el Bloque ${num} · ${mat} (${mins} min). 🍃`,
+      sessioCompletada: () => `🎉 ¡Enhorabuena! Has completado todos los bloques planificados de tu sesión. ¡Te mereces un gran aplauso! ✨🍵`,
+      llestEstudi: (num, mat, mins) => `Listos para el Bloque ${num} · ${mat} (${mins} min). ¡Dale a Iniciar cuando quieras! ✏️`,
+      llestDescans: (mins) => `Modo descanso activado (${mins} min). Estira los hombros y descansa la vista. 🌙`,
+      novaMateria: (mat) => `¡Apuntado! Preparamos la mesa para estudiar ${mat}. 📖`,
+      modesSo: {
+        lluvia: "🌧️ Modo Lluvia activado: qué paz da escuchar las gotitas caer en la ventana mientras estudias.",
+        hoguera: "🔥 Modo Hoguera activado: he encendido la lamparita y el fuego para una sesión súper acogedora.",
+        alfa: "🧠 Modo Ondas Alfa (10 Hz) activado: frecuencia suave ideal para concentración profunda."
+      },
+      soOff: "☀️ Sonido ambiente apagado. ¡Volvemos a la luz natural del día!",
+      musicaOn: "🎵 Música suave de estudio activada. Puedes combinarla con Lluvia, Hoguera u Ondas Alfa.",
+      musicaOff: "🎵 Música suave pausada."
+    }
   },
   bella: {
     etiqueta: "Bella 🐶",
     isBella: true,
-    salutacioCanvi: "¡Guau, guau! Soy Bella 🐾 Ya tengo mis patitas encima de la libreta. ¡Estudiemos juntas! 💖",
-    consells: [
-      "¡Guau! Ya tengo mis patitas listas en los apuntes. ¡Cuando quieras empezamos! 🐾",
-      "Muevo la colita cada vez que avanzas un tema. ¡Lo estás haciendo súper bien! 🐶✨",
-      "Cuando acabemos este bloque me merezco una chuche y tú un descansito bien rico. 🦴💖",
-      "Aquí me quedo bien quietecita con mi lacito puesto para darte mucha suerte. 🎀📖",
-      "Respira hondo, bebe agüita y a por todas. ¡Bella confía un montón en ti! 🐾🌟"
-    ],
-    iniciEstudi: (mat, mins) => `¡Guau! ¡A por ${mat} (${mins} min)! Me pongo súper concentrada con mis patitas. 🐾✏️`,
-    iniciDescans: (mins) => `¡Hora de estirar las patitas ${mins} min! Descansa la vista, te lo has ganado. 🦴💤`,
-    pausa: "Pausa activada. Me quedo aquí haciéndote compañía hasta que quieras seguir. 🐶💕",
-    blocCompletat: (mins, breakMins) => `¡Guau, guau! ¡${mins} min completados! ¡Disfruta tus ${breakMins} min de descanso! 🐾🎉`,
-    descansAcabat: (num, mat, mins) => `¡Se acabó la siestecita! Vamos a por el Bloque ${num} · ${mat} (${mins} min). ¡Ánimo! 🐶✨`,
-    llestEstudi: (num, mat, mins) => `¡Lista para el Bloque ${num} · ${mat} (${mins} min)! Pulsa Iniciar cuando quieras. 🐾📖`,
-    llestDescans: (mins) => `Modo descanso puesto (${mins} min). Estira un poco la espalda y tómate un respiro. 🌙🐾`,
-    novaMateria: (mat) => `¡Guau! Apuntado en mi libreta: toca estudiar ${mat}. 🎀📖`,
-    modesSo: {
-      lluvia: "🌧️ ¡Modo Lluvia! Qué gustito estar aquí dentro escuchando llover con mis orejitas atentas. 🐶💧",
-      hoguera: "🔥 ¡Modo Hoguera! Qué calentito se está junto al fuego con la lamparita encendida. 🐾✨",
-      alfa: "🧠 ¡Ondas Alfa activadas! Me pongo en modo máxima concentración contigo. ¡Tú puedes! 🐶💫"
+    ca: {
+      salutacioCanvi: "Bup, bup! Soc la Bella 🐾 Ja tinc les meves potetes damunt la llibreta. Estudiem juntes! 💖",
+      consells: [
+        "Bup! Ja tinc les meves potetes a punt als apunts. Quan vulguis comencem! 🐾",
+        "Moc la cueta cada vegada que avances un tema. Ho estàs fent súper bé! 🐶✨",
+        "Quan acabem aquest bloc em mereixo una llaminadura i tu un descanset ben bo. 🦴💖",
+        "Aquí em quedo ben quieteta amb el meu llacet posat per donar-te molta sort. 🎀📖",
+        "Respira fons, beu aigüeta i a per totes. La Bella confia un munt en tu! 🐾🌟"
+      ],
+      iniciEstudi: (mat, mins) => `Bup! A per ${mat} (${mins} min)! Em poso súper concentrada amb les meves potetes. 🐾✏️`,
+      iniciDescans: (mins) => `Hora d'estirar les potetes ${mins} min! Descansa la vista, t'ho has guanyat. 🦴💤`,
+      pausa: "Pausa activada. Em quedo aquí fent-te companyia fins que vulguis seguir. 🐶💕",
+      blocCompletatAuto: (mins, breakMins) => `🔔 Bup, bup! ${mins} min completats! Ja ha començat el teu descans de ${breakMins} min automàticament. 🐾🎉`,
+      blocCompletatManual: (mins, breakMins) => `🔔 Bup, bup! ${mins} min completats! Prem Iniciar per als teus ${breakMins} min de descans. 🐾🎉`,
+      descansAcabatAuto: (num, mat, mins) => `🔔 S'ha acabat la migdiada! Ja he començat el Bloc ${num} · ${mat} (${mins} min). Ànims! 🐶✨`,
+      descansAcabatManual: (num, mat, mins) => `🔔 S'ha acabat la migdiada! Prem Iniciar per al Bloc ${num} · ${mat} (${mins} min). 🐶✨`,
+      sessioCompletada: () => `🎉 Bup, bup, bup! Has acabat tots els teus blocs d'estudi! Estic súper orgullosa de tu! 🐶💖`,
+      llestEstudi: (num, mat, mins) => `A punt per al Bloc ${num} · ${mat} (${mins} min)! Prem Iniciar quan vulguis. 🐾📖`,
+      llestDescans: (mins) => `Mode descans posat (${mins} min). Estira una mica l'esquena i pren-te un respir. 🌙🐾`,
+      novaMateria: (mat) => `Bup! Apuntat a la meva llibreta: toca estudiar ${mat}. 🎀📖`,
+      modesSo: {
+        lluvia: "🌧️ Mode Pluja! Quin gust estar aquí dins sentint ploure amb les orellones atentes. 🐶💧",
+        hoguera: "🔥 Mode Foguera! Que calentó s'està vora el foc amb la llumeta encesa. 🐾✨",
+        alfa: "🧠 Ones Alfa activades! Em poso en mode màxima concentració amb tu. Tu pots! 🐶💫"
+      },
+      soOff: "☀️ So apagat! Quin solet més agradable entra per la finestra. 🐾",
+      musicaOn: "🎵 Música acollidora encesa! Combina-la amb Pluja, Foguera o Ones Alfa quan vulguis. 🐶🎶",
+      musicaOff: "🎵 Música pausada! Segueixo aquí amb tu."
     },
-    soOff: "☀️ ¡Sonido apagado! Qué solecito más agradable entra por la ventana. 🐾",
-    musicaOn: "🎵 ¡Música acogedora encendida! Combínala con Lluvia, Hoguera u Ondas Alfa cuando quieras. 🐶🎶",
-    musicaOff: "🎵 ¡Música pausada! Sigo aquí contigo."
+    es: {
+      salutacioCanvi: "¡Guau, guau! Soy Bella 🐾 Ya tengo mis patitas encima de la libreta. ¡Estudiemos juntas! 💖",
+      consells: [
+        "¡Guau! Ya tengo mis patitas listas en los apuntes. ¡Cuando quieras empezamos! 🐾",
+        "Muevo la colita cada vez que avanzas un tema. ¡Lo estás haciendo súper bien! 🐶✨",
+        "Cuando acabemos este bloque me merezco una chuche y tú un descansito bien rico. 🦴💖",
+        "Aquí me quedo bien quietecita con mi lacito puesto para darte mucha suerte. 🎀📖",
+        "Respira hondo, bebe agüita y a por todas. ¡Bella confía un montón en ti! 🐾🌟"
+      ],
+      iniciEstudi: (mat, mins) => `¡Guau! ¡A por ${mat} (${mins} min)! Me pongo súper concentrada con mis patitas. 🐾✏️`,
+      iniciDescans: (mins) => `¡Hora de estirar las patitas ${mins} min! Descansa la vista, te lo has ganado. 🦴💤`,
+      pausa: "Pausa activada. Me quedo aquí haciéndote compañía hasta que quieras seguir. 🐶💕",
+      blocCompletatAuto: (mins, breakMins) => `🔔 ¡Guau, guau! ¡${mins} min completados! Ya empezó tu descanso de ${breakMins} min automáticamente. 🐾🎉`,
+      blocCompletatManual: (mins, breakMins) => `🔔 ¡Guau, guau! ¡${mins} min completados! Pulsa Iniciar para tus ${breakMins} min de descanso. 🐾🎉`,
+      descansAcabatAuto: (num, mat, mins) => `🔔 ¡Se acabó la siestecita! Ya empecé el Bloque ${num} · ${mat} (${mins} min). ¡Ánimo! 🐶✨`,
+      descansAcabatManual: (num, mat, mins) => `🔔 ¡Se acabó la siestecita! Pulsa Iniciar para el Bloque ${num} · ${mat} (${mins} min). 🐶✨`,
+      sessioCompletada: () => `🎉 ¡Guau, guau, guau! ¡Has terminado todos tus bloques de estudio! ¡Estoy súper orgullosa de ti! 🐶💖`,
+      llestEstudi: (num, mat, mins) => `¡Lista para el Bloque ${num} · ${mat} (${mins} min)! Pulsa Iniciar cuando quieras. 🐾📖`,
+      llestDescans: (mins) => `Modo descanso puesto (${mins} min). Estira un poco la espalda y tómate un respiro. 🌙🐾`,
+      novaMateria: (mat) => `¡Guau! Apuntado en mi libreta: toca estudiar ${mat}. 🎀📖`,
+      modesSo: {
+        lluvia: "🌧️ ¡Modo Lluvia! Qué gustito estar aquí dentro escuchando llover con mis orejitas atentas. 🐶💧",
+        hoguera: "🔥 ¡Modo Hoguera! Qué calentito se está junto al fuego con la lamparita encendida. 🐾✨",
+        alfa: "🧠 ¡Ondas Alfa activadas! Me pongo en modo máxima concentración contigo. ¡Tú puedes! 🐶💫"
+      },
+      soOff: "☀️ ¡Sonido apagado! Qué solecito más agradable entra por la ventana. 🐾",
+      musicaOn: "🎵 ¡Música acogedora encendida! Combínala con Lluvia, Hoguera u Ondas Alfa cuando quieras. 🐶🎶",
+      musicaOff: "🎵 ¡Música pausada! Sigo aquí contigo."
+    }
   }
 };
 
@@ -627,9 +1010,7 @@ function playCozyChime(type = "start") {
     const ctx = ensureAudioGraph();
     if (!ctx) return;
     const notes =
-      type === "finish"
-        ? [523.25, 659.25, 783.99, 1046.5]
-        : type === "switch"
+      type === "switch"
         ? [659.25, 880.0, 1046.5]
         : type === "start"
         ? [587.33, 880.0]
@@ -671,7 +1052,9 @@ function seleccionarPersonatge(nouPersonatge, ambSo = true) {
   localStorage.setItem("pomodoro_cozy_character", personatgeActual);
   fraseIdx = 0;
 
-  const data = PERSONATGES[personatgeActual];
+  const charMeta = PERSONATGES[personatgeActual];
+  const data = getPersonaData();
+
   btnCharCanela.classList.toggle("active", personatgeActual === "canela");
   btnCharBella.classList.toggle("active", personatgeActual === "bella");
 
@@ -683,13 +1066,86 @@ function seleccionarPersonatge(nouPersonatge, ambSo = true) {
   void activeSvg.offsetWidth;
   activeSvg.classList.add("active-pop");
 
-  dialegNom.textContent = data.etiqueta;
-  dialegNom.classList.toggle("badge-bella", data.isBella);
-  dialegBox.classList.toggle("tema-bella", data.isBella);
+  dialegNom.textContent = charMeta.etiqueta;
+  dialegNom.classList.toggle("badge-bella", charMeta.isBella);
+  dialegBox.classList.toggle("tema-bella", charMeta.isBella);
 
   if (ambSo) playCozyChime("switch");
   escriureDialeg(data.salutacioCanvi);
 }
+
+// ============================================================================
+// APLICAR IDIOMA A TODA LA INTERFAZ
+// ============================================================================
+function aplicarIdioma(nouLang, ambSaludo = false) {
+  if (nouLang !== "ca" && nouLang !== "es") return;
+  currentLang = nouLang;
+  localStorage.setItem(LANG_STORAGE_KEY, currentLang);
+  document.documentElement.lang = currentLang;
+
+  btnLangCa.classList.toggle("active", currentLang === "ca");
+  btnLangEs.classList.toggle("active", currentLang === "es");
+
+  const tr = t();
+
+  hoyLabelEl.textContent = tr.hoyLabel;
+  pillHoy.title = tr.hoyTooltip;
+
+  btnSoundLluvia.textContent = tr.soundLluvia;
+  btnSoundLluvia.title = tr.soundLluviaTip;
+  btnSoundHoguera.textContent = tr.soundHoguera;
+  btnSoundHoguera.title = tr.soundHogueraTip;
+  btnSoundAlfa.textContent = tr.soundAlfa;
+  btnSoundAlfa.title = tr.soundAlfaTip;
+  btnMusicToggle.textContent = tr.music;
+  btnMusicToggle.title = tr.musicTip;
+  pillVolume.title = tr.volumeTip;
+
+  canelaClick.title = tr.charHoverTip;
+  dialegBox.title = tr.dialegHoverTip;
+
+  tabEstudio.textContent = tr.tabEstudio;
+  tabDescanso.textContent = tr.tabDescanso;
+  bloqueTitulo.title = tr.blockTitleTip;
+
+  labelInputEstudio.textContent = tr.inputEstudio;
+  labelInputDescanso.textContent = tr.inputDescanso;
+  btnAplicar.textContent = tr.aplicar;
+
+  btnIniciar.textContent = isRunning ? tr.pausar : tr.iniciar;
+  btnReiniciar.textContent = tr.reiniciar;
+  btnSaltar.textContent = tr.saltar;
+
+  updateAutoContinueUI();
+  btnTestAlert.textContent = tr.testAlert;
+  btnTestAlert.title = tr.testAlertTip;
+
+  plannerTitleLabel.textContent = tr.plannerTitle;
+  btnToggleAddBlock.textContent = tr.addBlockBtn;
+  quickAddLabel.textContent = tr.quickLabel;
+  labelNewName.textContent = tr.newNameLabel;
+  newBlockNameInput.placeholder = tr.newNamePlaceholder;
+  labelNewStudy.textContent = tr.inputEstudio;
+  labelNewBreak.textContent = tr.inputDescanso;
+  btnCancelAddBlock.textContent = tr.cancel;
+  btnSaveNewBlock.textContent = tr.saveBlock;
+
+  actualitzarBloqueUI();
+  actualitzarPantalla();
+
+  if (ambSaludo) {
+    playCozyChime("switch");
+    escriureDialeg(tr.langSwitched);
+  }
+}
+
+btnLangCa.addEventListener("click", () => {
+  if (currentLang !== "ca") aplicarIdioma("ca", true);
+});
+
+btnLangEs.addEventListener("click", () => {
+  if (currentLang !== "es") aplicarIdioma("es", true);
+});
 
 // ============================================================================
 // ACTUALIZACIÓN DE UI Y RENDERIZADO DE BLOQUES
@@ -711,8 +1167,9 @@ function updatePresetHighlight() {
 
 function actualitzarBloqueUI() {
   const blk = getCurrentBlock();
+  const tr = t();
   const totalBloques = blocksQueue.length;
-  bloqueTitulo.textContent = `Bloque ${activeBlockIndex + 1}/${totalBloques} · ${blk.name}`;
+  bloqueTitulo.textContent = `${tr.blockWord} ${activeBlockIndex + 1}/${totalBloques} · ${blk.name}`;
   badgeConfig.textContent = `${blk.studyMin}/${blk.breakMin} min`;
   inputEstudio.value = blk.studyMin;
   inputDescanso.value = blk.breakMin;
@@ -721,6 +1178,7 @@ function actualitzarBloqueUI() {
 }
 
 function renderBlocksList() {
+  const tr = t();
   blocksCountEl.textContent = String(blocksQueue.length);
   blocksListEl.innerHTML = "";
 
@@ -739,11 +1197,11 @@ function renderBlocksList() {
         <span class="block-status-icon">${statusIcon}</span>
         <div class="block-item-text">
           <span class="block-item-name">${idx + 1}. ${escapeHtml(blk.name)}</span>
-          <span class="block-item-times">${studyLabel} estudio · ${breakLabel} descanso</span>
+          <span class="block-item-times">${studyLabel} ${tr.itemStudy} · ${breakLabel} ${tr.itemBreak}</span>
         </div>
       </div>
       <div class="block-item-actions">
-        <button class="block-del-btn" type="button" title="Eliminar bloque" aria-label="Eliminar bloque">✕</button>
+        <button class="block-del-btn" type="button" title="${tr.deleteBlockTip}" aria-label="${tr.deleteBlockTip}">✕</button>
       </div>
     `;
 
@@ -785,24 +1243,34 @@ function actualitzarPantalla() {
   }
 
   display.textContent = formattedTime;
-  document.title = `${formattedTime} · Pomodoro Cozy`;
+  const modeIcon = modo === "estudio" ? "📖" : "🌙";
+  document.title = `${titleFlashPrefix}${modeIcon} ${formattedTime} · Pomodoro Cozy`;
 
   const pct = segonsTotals > 0 ? ((segonsTotals - totalSec) / segonsTotals) * 100 : 0;
   progressFill.style.width = `${Math.min(100, Math.max(0, pct))}%`;
 }
 
 // ============================================================================
-// CONTROL DEL TEMPORIZADOR (SIN DESFASE EN SEGUNDO PLANO)
+// CONTROL DEL TEMPORIZADOR (EXACTO EN SEGUNDO PLANO Y CONTINUO)
 // ============================================================================
 function aturarTemporitzador() {
   isRunning = false;
   endTimestamp = null;
-  cancelScheduledFinishChime();
   if (tickIntervalId) {
     clearInterval(tickIntervalId);
     tickIntervalId = null;
   }
-  btnIniciar.textContent = "▶ Iniciar";
+  btnIniciar.textContent = t().iniciar;
+}
+
+function arrancarIntervalReloj(carryOverMs = 0) {
+  isRunning = true;
+  const durationMs = Math.max(1000, segonsRestants * 1000 - Math.max(0, carryOverMs));
+  endTimestamp = Date.now() + durationMs;
+  btnIniciar.textContent = t().pausar;
+
+  if (tickIntervalId) clearInterval(tickIntervalId);
+  tickIntervalId = setInterval(syncTimerWithClock, 250);
 }
 
 function syncTimerWithClock() {
@@ -815,9 +1283,10 @@ function syncTimerWithClock() {
       actualitzarPantalla();
     }
   } else {
+    const overflowMs = Math.abs(remainingMs);
     segonsRestants = 0;
     actualitzarPantalla();
-    canviarModo(modo === "estudio" ? "descanso" : "estudio", true);
+    canviarModo(modo === "estudio" ? "descanso" : "estudio", true, overflowMs);
   }
 }
 
@@ -841,17 +1310,19 @@ window.addEventListener("pageshow", () => {
   if (isRunning) syncTimerWithClock();
 });
 
-function canviarModo(nouModo, completat = false) {
+function canviarModo(nouModo, completat = false, carryOverMs = 0) {
   aturarTemporitzador();
-  const p = PERSONATGES[personatgeActual];
-  const blk = getCurrentBlock();
+  const p = getPersonaData();
+  const tr = t();
+  const prevBlk = getCurrentBlock();
+  let sessionFinishedAll = false;
 
   if (completat) {
     if (modo === "estudio") {
-      minutsEstudiatsAvui += blk.studyMin;
+      minutsEstudiatsAvui += prevBlk.studyMin;
       localStorage.setItem(todayKey, String(minutsEstudiatsAvui));
       actualitzarTempsAvui();
-      blk.done = true;
+      prevBlk.done = true;
       saveBlocksQueue();
     } else {
       const nextPending = blocksQueue.findIndex((b, idx) => idx > activeBlockIndex && !b.done);
@@ -861,6 +1332,8 @@ function canviarModo(nouModo, completat = false) {
         const firstPending = blocksQueue.findIndex((b) => !b.done);
         if (firstPending !== -1) {
           activeBlockIndex = firstPending;
+        } else {
+          sessionFinishedAll = true;
         }
       }
       saveBlocksQueue();
@@ -881,12 +1354,50 @@ function canviarModo(nouModo, completat = false) {
   actualitzarPantalla();
 
   if (completat) {
-    playCozyChime("finish");
-    escriureDialeg(
-      modo === "descanso"
-        ? p.blocCompletat(blk.studyMin, blk.breakMin)
-        : p.descansAcabat(activeBlockIndex + 1, currentBlk.name, currentBlk.studyMin)
-    );
+    if (sessionFinishedAll) {
+      playTransitionChime("allDone");
+      showPhaseAlertBanner("allDone", tr.allDoneTitle, tr.allDoneSub);
+      escriureDialeg(p.sessioCompletada());
+      return;
+    }
+
+    if (modo === "descanso") {
+      playTransitionChime("toBreak");
+      if (autoContinue) {
+        arrancarIntervalReloj(carryOverMs);
+        showPhaseAlertBanner(
+          "toBreak",
+          tr.toBreakTitle(currentBlk.breakMin),
+          tr.toBreakSubAuto(prevBlk.name)
+        );
+        escriureDialeg(p.blocCompletatAuto(prevBlk.studyMin, currentBlk.breakMin));
+      } else {
+        showPhaseAlertBanner(
+          "toBreak",
+          tr.toBreakTitle(currentBlk.breakMin),
+          tr.toBreakSubManual(prevBlk.name)
+        );
+        escriureDialeg(p.blocCompletatManual(prevBlk.studyMin, currentBlk.breakMin));
+      }
+    } else {
+      playTransitionChime("toStudy");
+      if (autoContinue) {
+        arrancarIntervalReloj(carryOverMs);
+        showPhaseAlertBanner(
+          "toStudy",
+          tr.toStudyTitle(activeBlockIndex + 1, currentBlk.name),
+          tr.toStudySubAuto(currentBlk.studyMin)
+        );
+        escriureDialeg(p.descansAcabatAuto(activeBlockIndex + 1, currentBlk.name, currentBlk.studyMin));
+      } else {
+        showPhaseAlertBanner(
+          "toStudy",
+          tr.toStudyTitleManual(currentBlk.name),
+          tr.toStudySubManual(currentBlk.studyMin)
+        );
+        escriureDialeg(p.descansAcabatManual(activeBlockIndex + 1, currentBlk.name, currentBlk.studyMin));
+      }
+    }
   } else {
     escriureDialeg(
       modo === "estudio"
@@ -915,13 +1426,13 @@ function seleccionarBloque(index) {
   actualitzarBloqueUI();
   actualitzarPantalla();
   escriureDialeg(
-    PERSONATGES[personatgeActual].llestEstudi(activeBlockIndex + 1, blk.name, blk.studyMin)
+    getPersonaData().llestEstudi(activeBlockIndex + 1, blk.name, blk.studyMin)
   );
 }
 
 function eliminarBloque(index) {
   if (blocksQueue.length <= 1) {
-    escriureDialeg("¡Necesitas mantener al menos 1 bloque en tu sesión! Puedes editar sus minutos arriba. ✏️");
+    escriureDialeg(t().keepOneBlock);
     return;
   }
   const wasActive = index === activeBlockIndex;
@@ -951,8 +1462,7 @@ function eliminarBloque(index) {
 // EVENTOS DE CONTROLES Y PLANIFICADOR
 // ============================================================================
 btnIniciar.addEventListener("click", () => {
-  const p = PERSONATGES[personatgeActual];
-  const blk = getCurrentBlock();
+  const p = getPersonaData();
 
   if (isRunning) {
     syncTimerWithClock();
@@ -962,19 +1472,26 @@ btnIniciar.addEventListener("click", () => {
     return;
   }
 
-  isRunning = true;
-  endTimestamp = Date.now() + segonsRestants * 1000;
+  if ("Notification" in window && Notification.permission === "default") {
+    Notification.requestPermission().catch(() => {});
+  }
+
+  if (blocksQueue.every((b) => b.done)) {
+    blocksQueue.forEach((b) => (b.done = false));
+    activeBlockIndex = 0;
+    saveBlocksQueue();
+    actualitzarBloqueUI();
+  }
+
+  const blk = getCurrentBlock();
   playCozyChime("start");
-  scheduleFinishChimeInSeconds(segonsRestants);
-  btnIniciar.textContent = "⏸ Pausar";
+  arrancarIntervalReloj(0);
 
   escriureDialeg(
     modo === "estudio"
       ? p.iniciEstudi(blk.name, blk.studyMin)
       : p.iniciDescans(blk.breakMin)
   );
-
-  tickIntervalId = setInterval(syncTimerWithClock, 250);
 });
 
 btnReiniciar.addEventListener("click", () => canviarModo(modo, false));
@@ -986,7 +1503,7 @@ function applyTimesToActiveBlock(studyVal, breakVal) {
   blk.breakMin = Math.max(1, Math.min(60, Number(breakVal) || 5));
   saveBlocksQueue();
   canviarModo(modo, false);
-  escriureDialeg(`¡Bloque actualizado a ${blk.studyMin} min estudio / ${blk.breakMin} min descanso! 📋`);
+  escriureDialeg(t().blockUpdated(blk.studyMin, blk.breakMin));
 }
 
 btnAplicar.addEventListener("click", () => {
@@ -1002,7 +1519,6 @@ presetChips.forEach((chip) => {
 tabEstudio.addEventListener("click", () => canviarModo("estudio", false));
 tabDescanso.addEventListener("click", () => canviarModo("descanso", false));
 
-// Formulario para añadir nuevos bloques a la cola
 btnToggleAddBlock.addEventListener("click", () => {
   addBlockForm.classList.toggle("hidden");
   if (!addBlockForm.classList.contains("hidden")) {
@@ -1022,10 +1538,11 @@ miniChips.forEach((chip) => {
 });
 
 btnSaveNewBlock.addEventListener("click", () => {
+  const tr = t();
   const rawName = newBlockNameInput.value.trim();
   const studyMin = Math.max(1, Math.min(240, Number(newBlockStudyInput.value) || 50));
   const breakMin = Math.max(1, Math.min(60, Number(newBlockBreakInput.value) || 10));
-  const name = rawName || `Bloque ${blocksQueue.length + 1}`;
+  const name = rawName || `${tr.blockWord} ${blocksQueue.length + 1}`;
 
   blocksQueue.push({
     id: Date.now(),
@@ -1038,7 +1555,7 @@ btnSaveNewBlock.addEventListener("click", () => {
   newBlockNameInput.value = "";
   addBlockForm.classList.add("hidden");
   actualitzarBloqueUI();
-  escriureDialeg(`¡Añadido "${name}" (${formatDurationBadge(studyMin)} + ${breakMin}m descanso) a tu plan! 📚✨`);
+  escriureDialeg(tr.blockAdded(name, formatDurationBadge(studyMin), breakMin));
 });
 
 btnCharCanela.addEventListener("click", () => {
@@ -1059,17 +1576,17 @@ btnMusicToggle.addEventListener("click", toggleCozyMusic);
 
 bloqueTitulo.addEventListener("click", () => {
   const blk = getCurrentBlock();
-  const novaMateria = prompt("Nombre de la asignatura o bloque:", blk.name);
+  const novaMateria = prompt(t().promptRename, blk.name);
   if (novaMateria && novaMateria.trim()) {
     blk.name = novaMateria.trim();
     saveBlocksQueue();
     actualitzarBloqueUI();
-    escriureDialeg(PERSONATGES[personatgeActual].novaMateria(blk.name));
+    escriureDialeg(getPersonaData().novaMateria(blk.name));
   }
 });
 
 function seguentFrase() {
-  const consells = PERSONATGES[personatgeActual].consells;
+  const consells = getPersonaData().consells;
   fraseIdx = (fraseIdx + 1) % consells.length;
   escriureDialeg(consells[fraseIdx]);
 }
@@ -1079,6 +1596,5 @@ canelaClick.addEventListener("click", seguentFrase);
 
 // Inicialización
 actualitzarTempsAvui();
-actualitzarBloqueUI();
-actualitzarPantalla();
+aplicarIdioma(currentLang, false);
 seleccionarPersonatge(personatgeActual, false);
