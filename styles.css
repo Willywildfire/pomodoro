@@ -1166,3 +1166,14 @@ body.mode-alfa .window-alpha {
   background: #f5dfdc;
   color: #b84239;
 }
+
+/* Elemento de audio oculto para reproducción en segundo plano en iPadOS/iOS */
+.sr-only-audio {
+  position: fixed;
+  width: 1px;
+  height: 1px;
+  opacity: 0.001;
+  pointer-events: none;
+  bottom: 0;
+  left: 0;
+}

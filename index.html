@@ -14,6 +14,9 @@
   <link rel="stylesheet" href="canela-esquerra.css" />
 </head>
 <body>
+  <!-- Puente nativo HTML5 Audio para mantener el sonido activo con pantalla bloqueada o en segundo plano en iPad -->
+  <audio id="bg-audio-bridge" class="sr-only-audio" playsinline webkit-playsinline preload="auto"></audio>
+
   <!-- Banner visual de aviso al cambiar de Estudio a Descanso (y viceversa) -->
   <div id="phase-alert-banner" class="phase-alert-banner" role="status" aria-live="assertive">
     <span id="alert-banner-icon" class="alert-banner-icon">🌙</span>

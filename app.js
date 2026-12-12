@@ -19,6 +19,7 @@ const canelaClick = document.getElementById("canela-click");
 const tabEstudio = document.getElementById("tab-estudio");
 const tabDescanso = document.getElementById("tab-descanso");
 const presetChips = document.querySelectorAll(".preset-chip");
+const bgAudioBridge = document.getElementById("bg-audio-bridge");
 
 // Elementos de idioma
 const btnLangCa = document.getElementById("btn-lang-ca");
@@ -306,12 +307,18 @@ const todayKey = "pomodoro_cozy_" + new Date().toISOString().slice(0, 10);
 let minutsEstudiatsAvui = Number(localStorage.getItem(todayKey) || 0);
 
 // ============================================================================
-// MOTOR DE SONIDO AMBIENTAL + MÚSICA COZY + AVISOS DE CAMBIO DE FASE
+// MOTOR DE AUDIO CON PUENTE HTML5 MEDIASTREAM PARA IPAD CON PANTALLA BLOQUEADA
 // ============================================================================
 let audioCtx = null;
 let masterBusGain = null;
 let ambientBusGain = null;
 let musicBusGain = null;
+let finalOutputMixer = null;
+let mediaStreamDest = null;
+let isRoutedToMediaEl = false;
+let keepAliveOsc = null;
+let keepAliveGain = null;
+let audioClockWatcherId = null;
 
 let activeSoundMode = null;
 let isMusicEnabled = false;
@@ -321,15 +328,81 @@ let activeAmbientTimers = [];
 let musicIntervalId = null;
 let musicChordIndex = 0;
 
+function updateMediaSessionMetadata() {
+  if (!("mediaSession" in navigator)) return;
+  try {
+    const blk = getCurrentBlock();
+    const modeTag =
+      modo === "estudio"
+        ? currentLang === "ca"
+          ? "Estudi"
+          : "Estudio"
+        : currentLang === "ca"
+        ? "Descans"
+        : "Descanso";
+
+    const soundNames = {
+      lluvia: currentLang === "ca" ? "Pluja" : "Lluvia",
+      hoguera: currentLang === "ca" ? "Foguera" : "Hoguera",
+      alfa: currentLang === "ca" ? "Ones Alfa" : "Ondas Alfa"
+    };
+
+    const parts = [`${modeTag} · ${blk.name}`];
+    if (activeSoundMode) parts.push(soundNames[activeSoundMode]);
+    if (isMusicEnabled) parts.push("Música");
+
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title: parts.join(" · "),
+      artist: "Canela & Bella · Pomodoro Cozy",
+      album: "Pomodoro Cozy"
+    });
+
+    const hasAudioOrTimer = Boolean(activeSoundMode || isMusicEnabled || isRunning);
+    navigator.mediaSession.playbackState = hasAudioOrTimer ? "playing" : "paused";
+  } catch (e) {}
+}
+
+function setupMediaSessionHandlers() {
+  if (!("mediaSession" in navigator)) return;
+  try {
+    navigator.mediaSession.setActionHandler("play", () => {
+      activateBackgroundAudioBridge();
+      if (audioCtx && audioCtx.state !== "running") {
+        audioCtx.resume().catch(() => {});
+      }
+      if (bgAudioBridge && bgAudioBridge.paused) {
+        bgAudioBridge.play().catch(() => {});
+      }
+      updateMediaSessionMetadata();
+    });
+
+    navigator.mediaSession.setActionHandler("pause", () => {
+      if (bgAudioBridge && !bgAudioBridge.paused) {
+        bgAudioBridge.pause();
+      }
+      if (audioCtx && audioCtx.state === "running") {
+        audioCtx.suspend().catch(() => {});
+      }
+      if ("mediaSession" in navigator) {
+        navigator.mediaSession.playbackState = "paused";
+      }
+    });
+  } catch (e) {}
+}
+
 function ensureAudioGraph() {
   if (!audioCtx) {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtx) return null;
     audioCtx = new AudioCtx();
 
+    finalOutputMixer = audioCtx.createGain();
+    finalOutputMixer.gain.value = 1.0;
+    finalOutputMixer.connect(audioCtx.destination);
+
     masterBusGain = audioCtx.createGain();
     masterBusGain.gain.value = getSliderVolume();
-    masterBusGain.connect(audioCtx.destination);
+    masterBusGain.connect(finalOutputMixer);
 
     ambientBusGain = audioCtx.createGain();
     ambientBusGain.gain.value = 1.0;
@@ -338,6 +411,19 @@ function ensureAudioGraph() {
     musicBusGain = audioCtx.createGain();
     musicBusGain.gain.value = 0.0001;
     musicBusGain.connect(masterBusGain);
+
+    // Oscilador ultra-silencioso (inaudible) para que iPadOS mantenga vivo el stream
+    // incluso si el temporizador corre sin sonido ambiental o entre acordes
+    keepAliveOsc = audioCtx.createOscillator();
+    keepAliveGain = audioCtx.createGain();
+    keepAliveOsc.type = "sine";
+    keepAliveOsc.frequency.value = 40;
+    keepAliveGain.gain.value = 0.00001;
+    keepAliveOsc.connect(keepAliveGain);
+    keepAliveGain.connect(finalOutputMixer);
+    keepAliveOsc.start();
+
+    setupMediaSessionHandlers();
   }
 
   if (audioCtx.state === "suspended" || audioCtx.state === "interrupted") {
@@ -346,11 +432,52 @@ function ensureAudioGraph() {
   return audioCtx;
 }
 
-function unlockAudioOnFirstGesture() {
+function activateBackgroundAudioBridge() {
   const ctx = ensureAudioGraph();
-  if (ctx && (ctx.state === "suspended" || ctx.state === "interrupted")) {
+  if (!ctx) return;
+
+  if (ctx.state === "suspended" || ctx.state === "interrupted") {
     ctx.resume().catch(() => {});
   }
+
+  if (bgAudioBridge && typeof ctx.createMediaStreamDestination === "function") {
+    try {
+      if (!mediaStreamDest) {
+        mediaStreamDest = ctx.createMediaStreamDestination();
+        finalOutputMixer.connect(mediaStreamDest);
+        bgAudioBridge.srcObject = mediaStreamDest.stream;
+      }
+
+      if (bgAudioBridge.paused) {
+        const playPromise = bgAudioBridge.play();
+        if (playPromise && typeof playPromise.then === "function") {
+          playPromise
+            .then(() => {
+              if (!isRoutedToMediaEl) {
+                try {
+                  finalOutputMixer.disconnect(ctx.destination);
+                } catch (e) {}
+                isRoutedToMediaEl = true;
+              }
+              updateMediaSessionMetadata();
+            })
+            .catch(() => {});
+        }
+      } else {
+        updateMediaSessionMetadata();
+      }
+    } catch (e) {}
+  }
+
+  if (!audioClockWatcherId) {
+    audioClockWatcherId = setInterval(() => {
+      if (isRunning) syncTimerWithClock();
+    }, 500);
+  }
+}
+
+function unlockAudioOnFirstGesture() {
+  activateBackgroundAudioBridge();
 }
 
 ["pointerdown", "touchstart", "click"].forEach((evt) => {
@@ -368,6 +495,7 @@ function playTransitionChime(alertType = "toBreak") {
   try {
     const ctx = ensureAudioGraph();
     if (!ctx) return;
+    activateBackgroundAudioBridge();
 
     const triggerNotes = () => {
       const now = ctx.currentTime;
@@ -401,7 +529,8 @@ function playTransitionChime(alertType = "toBreak") {
         ];
       }
 
-      const vol = Math.max(0.18, Math.min(0.45, getSliderVolume() * 0.55));
+      const vol = Math.max(0.2, Math.min(0.48, getSliderVolume() * 0.6));
+      const chimeDest = finalOutputMixer || ctx.destination;
 
       sequence.forEach((n) => {
         const osc = ctx.createOscillator();
@@ -424,7 +553,7 @@ function playTransitionChime(alertType = "toBreak") {
         osc.connect(gain);
         overtone.connect(overtoneGain);
         overtoneGain.connect(gain);
-        gain.connect(ctx.destination);
+        gain.connect(chimeDest);
 
         osc.start(now + n.t);
         overtone.start(now + n.t);
@@ -731,6 +860,8 @@ function getPersonaData() {
 
 function setAmbientMode(newMode) {
   const ctx = ensureAudioGraph();
+  activateBackgroundAudioBridge();
+
   const targetMode = activeSoundMode === newMode ? null : newMode;
   activeSoundMode = targetMode;
 
@@ -744,6 +875,7 @@ function setAmbientMode(newMode) {
   });
 
   stopAmbientSoundNodes();
+  updateMediaSessionMetadata();
 
   const p = getPersonaData();
   if (!targetMode) {
@@ -819,6 +951,8 @@ function playCozyChordStep(ctx) {
 
 function toggleCozyMusic() {
   const ctx = ensureAudioGraph();
+  activateBackgroundAudioBridge();
+
   isMusicEnabled = !isMusicEnabled;
   btnMusicToggle.classList.toggle("active", isMusicEnabled);
 
@@ -826,6 +960,8 @@ function toggleCozyMusic() {
     clearInterval(musicIntervalId);
     musicIntervalId = null;
   }
+
+  updateMediaSessionMetadata();
 
   const p = getPersonaData();
   if (!isMusicEnabled) {
@@ -904,7 +1040,7 @@ const PERSONATGES = {
         alfa: "🧠 Mode Ones Alfa (10 Hz) activat: freqüència suau ideal per a concentració profunda."
       },
       soOff: "☀️ So ambient apagat. Tornem a la llum natural del dia!",
-      musicaOn: "🎵 Música suau d'estudi activada. La pots combinar amb Pluja, Foguera o Ones Alfa.",
+      musicaOn: "🎵 Música suau d'estudi activada. Seguirà sonant encara que bloquegis la pantalla de l'iPad.",
       musicaOff: "🎵 Música suau pausada."
     },
     es: {
@@ -933,7 +1069,7 @@ const PERSONATGES = {
         alfa: "🧠 Modo Ondas Alfa (10 Hz) activado: frecuencia suave ideal para concentración profunda."
       },
       soOff: "☀️ Sonido ambiente apagado. ¡Volvemos a la luz natural del día!",
-      musicaOn: "🎵 Música suave de estudio activada. Puedes combinarla con Lluvia, Hoguera u Ondas Alfa.",
+      musicaOn: "🎵 Música suave activada. Seguirá sonando aunque bloquees la pantalla del iPad.",
       musicaOff: "🎵 Música suave pausada."
     }
   },
@@ -966,7 +1102,7 @@ const PERSONATGES = {
         alfa: "🧠 Ones Alfa activades! Em poso en mode màxima concentració amb tu. Tu pots! 🐶💫"
       },
       soOff: "☀️ So apagat! Quin solet més agradable entra per la finestra. 🐾",
-      musicaOn: "🎵 Música acollidora encesa! Combina-la amb Pluja, Foguera o Ones Alfa quan vulguis. 🐶🎶",
+      musicaOn: "🎵 Música acollidora encesa! Seguirà sonant encara que bloquegis la pantalla de l'iPad. 🐶🎶",
       musicaOff: "🎵 Música pausada! Segueixo aquí amb tu."
     },
     es: {
@@ -995,7 +1131,7 @@ const PERSONATGES = {
         alfa: "🧠 ¡Ondas Alfa activadas! Me pongo en modo máxima concentración contigo. ¡Tú puedes! 🐶💫"
       },
       soOff: "☀️ ¡Sonido apagado! Qué solecito más agradable entra por la ventana. 🐾",
-      musicaOn: "🎵 ¡Música acogedora encendida! Combínala con Lluvia, Hoguera u Ondas Alfa cuando quieras. 🐶🎶",
+      musicaOn: "🎵 ¡Música acogedora encendida! Seguirá sonando aunque bloquees la pantalla del iPad. 🐶🎶",
       musicaOff: "🎵 ¡Música pausada! Sigo aquí contigo."
     }
   }
@@ -1009,12 +1145,16 @@ function playCozyChime(type = "start") {
   try {
     const ctx = ensureAudioGraph();
     if (!ctx) return;
+    activateBackgroundAudioBridge();
+
     const notes =
       type === "switch"
         ? [659.25, 880.0, 1046.5]
         : type === "start"
         ? [587.33, 880.0]
         : [440.0, 392.0];
+
+    const chimeDest = finalOutputMixer || ctx.destination;
 
     notes.forEach((freq, i) => {
       const osc = ctx.createOscillator();
@@ -1025,7 +1165,7 @@ function playCozyChime(type = "start") {
       gain.gain.exponentialRampToValueAtTime(0.08, ctx.currentTime + i * 0.1 + 0.03);
       gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + i * 0.1 + 0.34);
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(chimeDest);
       osc.start(ctx.currentTime + i * 0.1);
       osc.stop(ctx.currentTime + i * 0.1 + 0.35);
     });
@@ -1132,6 +1272,7 @@ function aplicarIdioma(nouLang, ambSaludo = false) {
 
   actualitzarBloqueUI();
   actualitzarPantalla();
+  updateMediaSessionMetadata();
 
   if (ambSaludo) {
     playCozyChime("switch");
@@ -1175,6 +1316,7 @@ function actualitzarBloqueUI() {
   inputDescanso.value = blk.breakMin;
   updatePresetHighlight();
   renderBlocksList();
+  updateMediaSessionMetadata();
 }
 
 function renderBlocksList() {
@@ -1261,13 +1403,16 @@ function aturarTemporitzador() {
     tickIntervalId = null;
   }
   btnIniciar.textContent = t().iniciar;
+  updateMediaSessionMetadata();
 }
 
 function arrancarIntervalReloj(carryOverMs = 0) {
+  activateBackgroundAudioBridge();
   isRunning = true;
   const durationMs = Math.max(1000, segonsRestants * 1000 - Math.max(0, carryOverMs));
   endTimestamp = Date.now() + durationMs;
   btnIniciar.textContent = t().pausar;
+  updateMediaSessionMetadata();
 
   if (tickIntervalId) clearInterval(tickIntervalId);
   tickIntervalId = setInterval(syncTimerWithClock, 250);
@@ -1293,15 +1438,20 @@ function syncTimerWithClock() {
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden) {
     if (isRunning) syncTimerWithClock();
-    if (audioCtx && (activeSoundMode || isMusicEnabled) && audioCtx.state !== "running") {
-      audioCtx.resume().catch(() => {});
+    if (audioCtx && (activeSoundMode || isMusicEnabled || isRunning)) {
+      if (audioCtx.state !== "running") {
+        audioCtx.resume().catch(() => {});
+      }
+      if (bgAudioBridge && bgAudioBridge.paused && isRoutedToMediaEl) {
+        bgAudioBridge.play().catch(() => {});
+      }
     }
   }
 });
 
 window.addEventListener("focus", () => {
   if (isRunning) syncTimerWithClock();
-  if (audioCtx && (activeSoundMode || isMusicEnabled) && audioCtx.state !== "running") {
+  if (audioCtx && (activeSoundMode || isMusicEnabled || isRunning) && audioCtx.state !== "running") {
     audioCtx.resume().catch(() => {});
   }
 });
