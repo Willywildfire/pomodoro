@@ -6,6 +6,13 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Pomodoro Cozy" />
+  <meta name="theme-color" content="#f4eed8" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=12" />
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=12" />
+  <link rel="apple-touch-icon-precomposed" href="apple-touch-icon-precomposed.png?v=12" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=12" />
+  <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png?v=12" />
+  <link rel="manifest" href="manifest.json?v=12" />
   <title>Pomodoro Cozy · Canela & Bella</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -30,7 +37,7 @@
   <main class="escena-pomodoro">
     <!-- Barra superior -->
     <header class="top-bar">
-      <div class="pill">🍃 Pomodoro Cozy</div>
+      <div class="pill"><img src="apple-touch-icon.png?v=12" alt="Bella" width="22" height="22" style="border-radius: 6px; object-fit: cover; display: block;" /> Pomodoro Cozy</div>
       <div id="pill-hoy" class="pill" title="Temps total estudiat avui">⏳ <span id="hoy-label">Avui:</span> <span id="hoy-tiempo">0h 00m</span></div>
 
       <!-- Selector de idioma: Català o Castellano -->
@@ -175,7 +182,7 @@
     <!-- PERSONAJE A LA IZQUIERDA (CANELA / BELLA) -->
     <section id="canela-click" class="canela-personatge" title="Fes clic per parlar amb la teva companya" aria-label="Companya d'estudi al seu escriptori">
       <!-- CANELA -->
-      <svg id="svg-canela" class="personatge-svg" viewBox="0 0 340 350" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <svg id="svg-canela" class="personatge-svg" width="340" height="350" viewBox="0 0 340 350" fill="none" xmlns="http://www.w3.org/2000/svg">
         <defs>
           <pattern id="canelaPlaid" width="16" height="16" patternUnits="userSpaceOnUse">
             <rect width="16" height="16" fill="#4f9e59" />
@@ -236,7 +243,7 @@
       </svg>
 
       <!-- BELLA (SHIH TZU) -->
-      <svg id="svg-bella" class="personatge-svg hidden" viewBox="0 0 340 350" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <svg id="svg-bella" class="personatge-svg hidden" width="340" height="350" viewBox="0 0 340 350" fill="none" xmlns="http://www.w3.org/2000/svg">
         <defs>
           <pattern id="bellaKnit" width="14" height="14" patternUnits="userSpaceOnUse">
             <rect width="14" height="14" fill="#eb8a9e" />
