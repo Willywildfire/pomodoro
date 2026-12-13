@@ -140,7 +140,40 @@ const I18N = {
     blockUpdated: (s, b) => `Bloc actualitzat a ${s} min estudi / ${b} min descans! 📋`,
     blockAdded: (name, sLabel, b) => `Afegit "${name}" (${sLabel} + ${b}m descans) al teu pla! 📚✨`,
     promptRename: "Nom de l'assignatura o bloc:",
-    langSwitched: "Idioma canviat a català! 🍃✨"
+    langSwitched: "Idioma canviat a català! 🍃✨",
+    calBtn: "Calendari",
+    calBtnTip: "Obrir el calendari i apuntar coses per fer cada dia",
+    calModalTitle: "Calendari i Agenda",
+    calStorageText: "Guardat al dispositiu",
+    calStorageTip: "Tot el que apuntis es guarda automàticament a la memòria de l'iPad",
+    calExportTip: "Descarregar còpia de seguretat (.json)",
+    calImportTip: "Restaurar còpia de seguretat (.json)",
+    calTodayBtn: "Avui",
+    calWeekdays: ["Dl", "Dt", "Dc", "Dj", "Dv", "Ds", "Dg"],
+    calMonths: ["Gener", "Febrer", "Març", "Abril", "Maig", "Juny", "Juliol", "Agost", "Setembre", "Octubre", "Novembre", "Desembre"],
+    calWeekdaysFull: ["Diumenge", "Dilluns", "Dimarts", "Dimecres", "Dijous", "Divendres", "Dissabte"],
+    calFormatDate: (wd, d, mName, y) => `${wd}, ${d} de ${mName.toLowerCase()} de ${y}`,
+    calLegStudy: "Estudi",
+    calLegExam: "Examen",
+    calLegPersonal: "Personal",
+    calLegImportant: "Important",
+    calTaskPlaceholder: "Què vols fer aquest dia? Ex. Repassar tema 3...",
+    calAddTaskBtn: "+ Afegir",
+    calEmptyText: "Encara no hi ha cap cosa apuntada per a aquest dia. Escriu-ne una a dalt!",
+    calNoteLabel: "📝 Notes del dia",
+    calNotePlaceholder: "Apunta aquí recordatoris o idees per a aquest dia...",
+    calNoteSaved: "✓ Guardat",
+    calNoteSaving: "Guardant...",
+    calStats: (pending, done) => done > 0 ? `${pending} pendents · ${done} fetes` : `${pending} pendents`,
+    calStudiedBadge: (h, m) => `⏳ ${h}h ${String(m).padStart(2, "0")}m estudiats`,
+    calSendToPomoTip: "Afegir aquesta tasca als blocs d'estudi d'avui",
+    calEditTaskTip: "Editar tasca",
+    calDelTaskTip: "Eliminar tasca",
+    calPromptEdit: "Edita el text de la tasca:",
+    calSentToPomoMsg: (name) => `📅 Afegit "${name}" als teus blocs d'estudi d'avui! A per totes! ✨`,
+    calBackupOk: "💾 Còpia de seguretat del calendari descarregada!",
+    calRestoreOk: "✅ Còpia del calendari restaurada correctament!",
+    calRestoreErr: "⚠️ Aquest arxiu no sembla una còpia vàlida del calendari."
   },
   es: {
     hoyLabel: "Hoy:",
@@ -203,7 +236,40 @@ const I18N = {
     blockAdded: (name, sLabel, b) => `¡Añadido "${name}" (${sLabel} + ${b}m descanso) a tu plan! 📚✨`,
     blockUpdated: (s, b) => `¡Bloque actualizado a ${s} min estudio / ${b} min descanso! 📋`,
     promptRename: "Nombre de la asignatura o bloque:",
-    langSwitched: "¡Idioma cambiado a castellano! 🍃✨"
+    langSwitched: "¡Idioma cambiado a castellano! 🍃✨",
+    calBtn: "Calendario",
+    calBtnTip: "Abrir el calendario y apuntar cosas para hacer cada día",
+    calModalTitle: "Calendario y Agenda",
+    calStorageText: "Guardado en el dispositivo",
+    calStorageTip: "Todo lo que apuntes se guarda automáticamente en la memoria del iPad",
+    calExportTip: "Descargar copia de seguridad (.json)",
+    calImportTip: "Restaurar copia de seguridad (.json)",
+    calTodayBtn: "Hoy",
+    calWeekdays: ["Lu", "Ma", "Mi", "Ju", "Vi", "Sá", "Do"],
+    calMonths: ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"],
+    calWeekdaysFull: ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"],
+    calFormatDate: (wd, d, mName, y) => `${wd}, ${d} de ${mName.toLowerCase()} de ${y}`,
+    calLegStudy: "Estudio",
+    calLegExam: "Examen",
+    calLegPersonal: "Personal",
+    calLegImportant: "Importante",
+    calTaskPlaceholder: "¿Qué quieres hacer este día? Ej. Repasar tema 3...",
+    calAddTaskBtn: "+ Añadir",
+    calEmptyText: "Aún no hay nada apuntado para este día. ¡Escribe algo arriba!",
+    calNoteLabel: "📝 Notas del día",
+    calNotePlaceholder: "Apunta aquí recordatorios o ideas para este día...",
+    calNoteSaved: "✓ Guardado",
+    calNoteSaving: "Guardando...",
+    calStats: (pending, done) => done > 0 ? `${pending} pendientes · ${done} hechas` : `${pending} pendientes`,
+    calStudiedBadge: (h, m) => `⏳ ${h}h ${String(m).padStart(2, "0")}m estudiados`,
+    calSendToPomoTip: "Añadir esta tarea a los bloques de estudio de hoy",
+    calEditTaskTip: "Editar tarea",
+    calDelTaskTip: "Eliminar tarea",
+    calPromptEdit: "Edita el texto de la tarea:",
+    calSentToPomoMsg: (name) => `📅 ¡Añadido "${name}" a tus bloques de estudio de hoy! ¡A por todas! ✨`,
+    calBackupOk: "💾 ¡Copia de seguridad del calendario descargada!",
+    calRestoreOk: "✅ ¡Copia del calendario restaurada correctamente!",
+    calRestoreErr: "⚠️ Este archivo no parece una copia válida del calendario."
   }
 };
 
@@ -1190,6 +1256,9 @@ function seleccionarPersonatge(nouPersonatge, ambSo = true) {
   if (!PERSONATGES[nouPersonatge]) return;
   personatgeActual = nouPersonatge;
   localStorage.setItem("pomodoro_cozy_character", personatgeActual);
+  if (typeof syncCalendarCharacterTheme === "function") {
+    syncCalendarCharacterTheme();
+  }
   fraseIdx = 0;
 
   const charMeta = PERSONATGES[personatgeActual];
@@ -1272,6 +1341,9 @@ function aplicarIdioma(nouLang, ambSaludo = false) {
 
   actualitzarBloqueUI();
   actualitzarPantalla();
+  if (typeof updateCalendarLanguageUI === "function") {
+    updateCalendarLanguageUI();
+  }
   updateMediaSessionMetadata();
 
   if (ambSaludo) {
@@ -1748,3 +1820,545 @@ canelaClick.addEventListener("click", seguentFrase);
 actualitzarTempsAvui();
 aplicarIdioma(currentLang, false);
 seleccionarPersonatge(personatgeActual, false);
+
+
+// ============================================================================
+// CALENDARIO Y AGENDA DIARIA PERSISTENTE (localStorage: pomodoro_cozy_calendar_v1)
+// ============================================================================
+const CALENDAR_STORAGE_KEY = "pomodoro_cozy_calendar_v1";
+
+const btnOpenCalendar = document.getElementById("btn-open-calendar");
+const calBtnLabel = document.getElementById("cal-btn-label");
+const calTodayBadge = document.getElementById("cal-today-badge");
+const calModalOverlay = document.getElementById("calendar-modal-overlay");
+const btnCloseCalendar = document.getElementById("btn-close-calendar");
+const calTitleText = document.getElementById("cal-title-text");
+const calStoragePill = document.getElementById("cal-storage-pill");
+const calStorageText = document.getElementById("cal-storage-text");
+const btnCalExport = document.getElementById("btn-cal-export");
+const btnCalImport = document.getElementById("btn-cal-import");
+const calImportFile = document.getElementById("cal-import-file");
+
+const btnCalPrevMonth = document.getElementById("btn-cal-prev-month");
+const btnCalNextMonth = document.getElementById("btn-cal-next-month");
+const btnCalToday = document.getElementById("btn-cal-today");
+const calMonthYearEl = document.getElementById("cal-month-year");
+const calWeekdaysEl = document.getElementById("cal-weekdays");
+const calDaysGridEl = document.getElementById("cal-days-grid");
+
+const calLegStudy = document.getElementById("cal-leg-study");
+const calLegExam = document.getElementById("cal-leg-exam");
+const calLegPersonal = document.getElementById("cal-leg-personal");
+const calLegImportant = document.getElementById("cal-leg-important");
+
+const calSelectedDateLabel = document.getElementById("cal-selected-date-label");
+const calDayStatsEl = document.getElementById("cal-day-stats");
+const calDayStudiedBadge = document.getElementById("cal-day-studied-badge");
+
+const calAddForm = document.getElementById("cal-add-form");
+const calTaskInput = document.getElementById("cal-task-input");
+const calTaskTimeInput = document.getElementById("cal-task-time");
+const btnCalAddTask = document.getElementById("btn-cal-add-task");
+const calCatChips = document.querySelectorAll(".cal-cat-chip");
+
+const calTasksListEl = document.getElementById("cal-tasks-list");
+const calEmptyStateEl = document.getElementById("cal-empty-state");
+const calEmptyTextEl = document.getElementById("cal-empty-text");
+
+const calNoteLabelEl = document.getElementById("cal-note-label");
+const calNoteSavedStatus = document.getElementById("cal-note-saved-status");
+const calDayNoteInput = document.getElementById("cal-day-note");
+
+function toLocalDateKey(dateObj) {
+  const y = dateObj.getFullYear();
+  const m = String(dateObj.getMonth() + 1).padStart(2, "0");
+  const d = String(dateObj.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+function parseLocalDateKey(key) {
+  const [y, m, d] = key.split("-").map(Number);
+  return new Date(y, (m || 1) - 1, d || 1);
+}
+
+function loadCalendarData() {
+  try {
+    const raw = localStorage.getItem(CALENDAR_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+        return parsed;
+      }
+    }
+  } catch (e) {}
+  return {};
+}
+
+let calendarData = loadCalendarData();
+let selectedDateKey = toLocalDateKey(new Date());
+let viewYear = new Date().getFullYear();
+let viewMonth = new Date().getMonth();
+let selectedTaskCat = "study";
+let noteSaveTimer = null;
+
+function saveCalendarData() {
+  // Limpiar días vacíos para mantener localStorage ligero y ordenado
+  Object.keys(calendarData).forEach((k) => {
+    const entry = calendarData[k];
+    const hasTasks = entry && Array.isArray(entry.tasks) && entry.tasks.length > 0;
+    const hasNote = entry && typeof entry.note === "string" && entry.note.trim().length > 0;
+    if (!hasTasks && !hasNote) {
+      delete calendarData[k];
+    }
+  });
+  try {
+    localStorage.setItem(CALENDAR_STORAGE_KEY, JSON.stringify(calendarData));
+  } catch (e) {}
+  updateTodayCalendarBadge();
+}
+
+function getDayEntry(dateKey) {
+  if (!calendarData[dateKey]) {
+    calendarData[dateKey] = { tasks: [], note: "" };
+  }
+  if (!Array.isArray(calendarData[dateKey].tasks)) {
+    calendarData[dateKey].tasks = [];
+  }
+  if (typeof calendarData[dateKey].note !== "string") {
+    calendarData[dateKey].note = "";
+  }
+  return calendarData[dateKey];
+}
+
+function updateTodayCalendarBadge() {
+  const todayStr = toLocalDateKey(new Date());
+  const entry = calendarData[todayStr];
+  const pendingCount = entry && Array.isArray(entry.tasks)
+    ? entry.tasks.filter((tk) => !tk.done).length
+    : 0;
+
+  if (pendingCount > 0) {
+    calTodayBadge.textContent = String(pendingCount);
+    calTodayBadge.classList.remove("hidden");
+  } else {
+    calTodayBadge.classList.add("hidden");
+  }
+}
+
+function syncCalendarCharacterTheme() {
+  const isBella = personatgeActual === "bella";
+  calTodayBadge.classList.toggle("bella-theme", isBella);
+  document.querySelectorAll(".cal-day-cell.is-selected").forEach((cell) => {
+    cell.classList.toggle("bella-theme", isBella);
+  });
+}
+
+function getCategoryMeta(cat) {
+  const tr = t();
+  const map = {
+    study: { icon: "📚", label: tr.calLegStudy, dotClass: "dot-study", badgeClass: "cat-study" },
+    exam: { icon: "📝", label: tr.calLegExam, dotClass: "dot-exam", badgeClass: "cat-exam" },
+    personal: { icon: "🌸", label: tr.calLegPersonal, dotClass: "dot-personal", badgeClass: "cat-personal" },
+    important: { icon: "⭐", label: tr.calLegImportant, dotClass: "dot-important", badgeClass: "cat-important" }
+  };
+  return map[cat] || map.study;
+}
+
+function renderCalendarGrid() {
+  const tr = t();
+  const todayStr = toLocalDateKey(new Date());
+  const isBella = personatgeActual === "bella";
+
+  calMonthYearEl.textContent = `${tr.calMonths[viewMonth]} ${viewYear}`;
+  calDaysGridEl.innerHTML = "";
+
+  const firstOfMonth = new Date(viewYear, viewMonth, 1);
+  // Lunes = 0 ... Domingo = 6
+  const startOffset = (firstOfMonth.getDay() + 6) % 7;
+  const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+
+  for (let i = 0; i < startOffset; i++) {
+    const emptyDiv = document.createElement("div");
+    emptyDiv.className = "cal-day-cell empty";
+    calDaysGridEl.appendChild(emptyDiv);
+  }
+
+  for (let day = 1; day <= daysInMonth; day++) {
+    const dateObj = new Date(viewYear, viewMonth, day);
+    const key = toLocalDateKey(dateObj);
+    const entry = calendarData[key];
+    const tasks = entry && Array.isArray(entry.tasks) ? entry.tasks : [];
+    const hasNote = entry && typeof entry.note === "string" && entry.note.trim().length > 0;
+
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "cal-day-cell";
+    if (key === todayStr) btn.classList.add("is-today");
+    if (key === selectedDateKey) {
+      btn.classList.add("is-selected");
+      if (isBella) btn.classList.add("bella-theme");
+    }
+
+    const numSpan = document.createElement("span");
+    numSpan.className = "cal-day-num";
+    numSpan.textContent = String(day);
+    btn.appendChild(numSpan);
+
+    const dotsWrap = document.createElement("span");
+    dotsWrap.className = "cal-day-dots";
+
+    if (tasks.length > 0) {
+      tasks.slice(0, 3).forEach((tk) => {
+        const dot = document.createElement("i");
+        const meta = getCategoryMeta(tk.cat);
+        dot.className = `cal-dot ${tk.done ? "dot-done" : meta.dotClass}`;
+        dotsWrap.appendChild(dot);
+      });
+    } else if (hasNote) {
+      const dot = document.createElement("i");
+      dot.className = "cal-dot dot-important";
+      dotsWrap.appendChild(dot);
+    }
+
+    btn.appendChild(dotsWrap);
+
+    btn.addEventListener("click", () => {
+      selectedDateKey = key;
+      renderCalendarGrid();
+      renderSelectedDayPanel();
+    });
+
+    calDaysGridEl.appendChild(btn);
+  }
+}
+
+function renderSelectedDayPanel() {
+  const tr = t();
+  const dateObj = parseLocalDateKey(selectedDateKey);
+  const weekdayName = tr.calWeekdaysFull[dateObj.getDay()];
+  const monthName = tr.calMonths[dateObj.getMonth()];
+  calSelectedDateLabel.textContent = tr.calFormatDate(
+    weekdayName,
+    dateObj.getDate(),
+    monthName,
+    dateObj.getFullYear()
+  );
+
+  // Mostrar minutos estudiados ese día si existen en localStorage
+  const studiedMins =
+    selectedDateKey === todayKey.replace("pomodoro_cozy_", "")
+      ? minutsEstudiatsAvui
+      : Number(localStorage.getItem("pomodoro_cozy_" + selectedDateKey) || 0);
+
+  if (studiedMins > 0) {
+    const h = Math.floor(studiedMins / 60);
+    const m = studiedMins % 60;
+    calDayStudiedBadge.textContent = tr.calStudiedBadge(h, m);
+    calDayStudiedBadge.classList.remove("hidden");
+  } else {
+    calDayStudiedBadge.classList.add("hidden");
+  }
+
+  const entry = getDayEntry(selectedDateKey);
+  const tasks = entry.tasks;
+  const pending = tasks.filter((tk) => !tk.done).length;
+  const done = tasks.filter((tk) => tk.done).length;
+  calDayStatsEl.textContent = tr.calStats(pending, done);
+
+  calTasksListEl.innerHTML = "";
+  if (tasks.length === 0) {
+    calEmptyStateEl.classList.remove("hidden");
+  } else {
+    calEmptyStateEl.classList.add("hidden");
+    // Ordenar: pendientes primero (respetando hora si tienen), completadas después
+    const sorted = [...tasks].sort((a, b) => {
+      if (a.done !== b.done) return a.done ? 1 : -1;
+      if (a.time && b.time) return a.time.localeCompare(b.time);
+      if (a.time) return -1;
+      if (b.time) return 1;
+      return (a.id || 0) - (b.id || 0);
+    });
+
+    sorted.forEach((tk) => {
+      const meta = getCategoryMeta(tk.cat);
+      const li = document.createElement("li");
+      li.className = "cal-task-item" + (tk.done ? " done" : "");
+
+      const timeHtml = tk.time
+        ? `<span class="cal-task-time-pill">🕒 ${escapeHtml(tk.time)}</span>`
+        : "";
+
+      li.innerHTML = `
+        <div class="cal-task-left">
+          <button type="button" class="cal-check-btn" aria-label="Completar">${tk.done ? "✓" : ""}</button>
+          <div class="cal-task-body">
+            <div class="cal-task-meta-line">
+              <span class="cal-task-badge ${meta.badgeClass}">${meta.icon} ${escapeHtml(meta.label)}</span>
+              ${timeHtml}
+            </div>
+            <span class="cal-task-text">${escapeHtml(tk.text)}</span>
+          </div>
+        </div>
+        <div class="cal-task-actions">
+          <button type="button" class="cal-mini-action send-pomo" title="${tr.calSendToPomoTip}">▶</button>
+          <button type="button" class="cal-mini-action edit" title="${tr.calEditTaskTip}">✎</button>
+          <button type="button" class="cal-mini-action del" title="${tr.calDelTaskTip}">✕</button>
+        </div>
+      `;
+
+      // Marcar completada / pendiente
+      li.querySelector(".cal-check-btn").addEventListener("click", () => {
+        tk.done = !tk.done;
+        saveCalendarData();
+        renderCalendarGrid();
+        renderSelectedDayPanel();
+        if (tk.done) playCozyChime("switch");
+      });
+
+      // Enviar tarea a la cola de bloques del temporizador Pomodoro
+      li.querySelector(".send-pomo").addEventListener("click", () => {
+        const cleanName = tk.text.slice(0, 32);
+        blocksQueue.push({
+          id: Date.now(),
+          name: cleanName,
+          studyMin: 50,
+          breakMin: 10,
+          done: false
+        });
+        saveBlocksQueue();
+        actualitzarBloqueUI();
+        playCozyChime("switch");
+        escriureDialeg(tr.calSentToPomoMsg(cleanName));
+      });
+
+      // Editar texto de la tarea
+      li.querySelector(".edit").addEventListener("click", () => {
+        const updated = prompt(tr.calPromptEdit, tk.text);
+        if (updated && updated.trim()) {
+          tk.text = updated.trim().slice(0, 120);
+          saveCalendarData();
+          renderSelectedDayPanel();
+        }
+      });
+
+      // Eliminar tarea
+      li.querySelector(".del").addEventListener("click", () => {
+        const idx = entry.tasks.findIndex((item) => item.id === tk.id);
+        if (idx !== -1) {
+          entry.tasks.splice(idx, 1);
+          saveCalendarData();
+          renderCalendarGrid();
+          renderSelectedDayPanel();
+        }
+      });
+
+      calTasksListEl.appendChild(li);
+    });
+  }
+
+  calDayNoteInput.value = entry.note || "";
+  calNoteSavedStatus.textContent = tr.calNoteSaved;
+}
+
+function updateCalendarLanguageUI() {
+  const tr = t();
+  calBtnLabel.textContent = tr.calBtn;
+  btnOpenCalendar.title = tr.calBtnTip;
+  calTitleText.textContent = tr.calModalTitle;
+  calStorageText.textContent = tr.calStorageText;
+  calStoragePill.title = tr.calStorageTip;
+  btnCalExport.title = tr.calExportTip;
+  btnCalImport.title = tr.calImportTip;
+  btnCalToday.textContent = tr.calTodayBtn;
+
+  const wdSpans = calWeekdaysEl.querySelectorAll("span");
+  tr.calWeekdays.forEach((label, idx) => {
+    if (wdSpans[idx]) wdSpans[idx].textContent = label;
+  });
+
+  calLegStudy.textContent = tr.calLegStudy;
+  calLegExam.textContent = tr.calLegExam;
+  calLegPersonal.textContent = tr.calLegPersonal;
+  calLegImportant.textContent = tr.calLegImportant;
+
+  document.querySelectorAll("[data-cat-label]").forEach((el) => {
+    const key = el.getAttribute("data-cat-label");
+    if (key === "study") el.textContent = tr.calLegStudy;
+    if (key === "exam") el.textContent = tr.calLegExam;
+    if (key === "personal") el.textContent = tr.calLegPersonal;
+    if (key === "important") el.textContent = tr.calLegImportant;
+  });
+
+  calTaskInput.placeholder = tr.calTaskPlaceholder;
+  btnCalAddTask.textContent = tr.calAddTaskBtn;
+  calEmptyTextEl.textContent = tr.calEmptyText;
+  calNoteLabelEl.textContent = tr.calNoteLabel;
+  calDayNoteInput.placeholder = tr.calNotePlaceholder;
+  calNoteSavedStatus.textContent = tr.calNoteSaved;
+
+  renderCalendarGrid();
+  renderSelectedDayPanel();
+}
+
+function openCalendarModal() {
+  const now = new Date();
+  selectedDateKey = toLocalDateKey(now);
+  viewYear = now.getFullYear();
+  viewMonth = now.getMonth();
+  updateCalendarLanguageUI();
+  syncCalendarCharacterTheme();
+  calModalOverlay.classList.remove("hidden");
+}
+
+function closeCalendarModal() {
+  calModalOverlay.classList.add("hidden");
+}
+
+btnOpenCalendar.addEventListener("click", openCalendarModal);
+btnCloseCalendar.addEventListener("click", closeCalendarModal);
+
+calModalOverlay.addEventListener("click", (e) => {
+  if (e.target === calModalOverlay) {
+    closeCalendarModal();
+  }
+});
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && !calModalOverlay.classList.contains("hidden")) {
+    closeCalendarModal();
+  }
+});
+
+btnCalPrevMonth.addEventListener("click", () => {
+  viewMonth -= 1;
+  if (viewMonth < 0) {
+    viewMonth = 11;
+    viewYear -= 1;
+  }
+  renderCalendarGrid();
+});
+
+btnCalNextMonth.addEventListener("click", () => {
+  viewMonth += 1;
+  if (viewMonth > 11) {
+    viewMonth = 0;
+    viewYear += 1;
+  }
+  renderCalendarGrid();
+});
+
+btnCalToday.addEventListener("click", () => {
+  const now = new Date();
+  viewYear = now.getFullYear();
+  viewMonth = now.getMonth();
+  selectedDateKey = toLocalDateKey(now);
+  renderCalendarGrid();
+  renderSelectedDayPanel();
+});
+
+calCatChips.forEach((chip) => {
+  chip.addEventListener("click", () => {
+    selectedTaskCat = chip.dataset.cat || "study";
+    calCatChips.forEach((c) => c.classList.toggle("active", c === chip));
+  });
+});
+
+calAddForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const text = calTaskInput.value.trim();
+  if (!text) {
+    calTaskInput.focus();
+    return;
+  }
+  const timeVal = calTaskTimeInput.value || "";
+  const entry = getDayEntry(selectedDateKey);
+  entry.tasks.push({
+    id: Date.now() + Math.floor(Math.random() * 1000),
+    text,
+    cat: selectedTaskCat,
+    time: timeVal,
+    done: false
+  });
+  saveCalendarData();
+  calTaskInput.value = "";
+  calTaskTimeInput.value = "";
+  renderCalendarGrid();
+  renderSelectedDayPanel();
+  playCozyChime("switch");
+});
+
+calDayNoteInput.addEventListener("input", () => {
+  const tr = t();
+  calNoteSavedStatus.textContent = tr.calNoteSaving;
+  const entry = getDayEntry(selectedDateKey);
+  entry.note = calDayNoteInput.value;
+  clearTimeout(noteSaveTimer);
+  noteSaveTimer = setTimeout(() => {
+    saveCalendarData();
+    renderCalendarGrid();
+    calNoteSavedStatus.textContent = tr.calNoteSaved;
+  }, 220);
+});
+
+// Copia de seguridad y restauración manual opcional (.json)
+btnCalExport.addEventListener("click", () => {
+  const payload = {
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    calendar: calendarData
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `pomodoro-cozy-calendari-${toLocalDateKey(new Date())}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  escriureDialeg(t().calBackupOk);
+});
+
+btnCalImport.addEventListener("click", () => {
+  calImportFile.click();
+});
+
+calImportFile.addEventListener("change", (e) => {
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(String(reader.result || "{}"));
+      const imported = parsed.calendar && typeof parsed.calendar === "object" ? parsed.calendar : parsed;
+      if (!imported || typeof imported !== "object" || Array.isArray(imported)) {
+        throw new Error("Invalid format");
+      }
+      calendarData = imported;
+      saveCalendarData();
+      renderCalendarGrid();
+      renderSelectedDayPanel();
+      escriureDialeg(t().calRestoreOk);
+    } catch (err) {
+      escriureDialeg(t().calRestoreErr);
+    } finally {
+      calImportFile.value = "";
+    }
+  };
+  reader.readAsText(file);
+});
+
+// Sincronización entre pestañas si hubiera más de una abierta
+window.addEventListener("storage", (e) => {
+  if (e.key === CALENDAR_STORAGE_KEY) {
+    calendarData = loadCalendarData();
+    updateTodayCalendarBadge();
+    if (!calModalOverlay.classList.contains("hidden")) {
+      renderCalendarGrid();
+      renderSelectedDayPanel();
+    }
+  }
+});
+
+// Inicializar badge e idioma del calendario al cargar
+updateCalendarLanguageUI();
+updateTodayCalendarBadge();
+syncCalendarCharacterTheme();

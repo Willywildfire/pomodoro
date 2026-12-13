@@ -40,6 +40,12 @@
       <div class="pill"><img src="apple-touch-icon.png?v=12" alt="Bella" width="22" height="22" style="border-radius: 6px; object-fit: cover; display: block;" /> Pomodoro Cozy</div>
       <div id="pill-hoy" class="pill" title="Temps total estudiat avui">⏳ <span id="hoy-label">Avui:</span> <span id="hoy-tiempo">0h 00m</span></div>
 
+      <!-- Botón para abrir el Calendario y Agenda diaria -->
+      <button id="btn-open-calendar" class="pill calendar-pill-btn" type="button" title="Obrir el calendari i tasques del dia">
+        📅 <span id="cal-btn-label">Calendari</span>
+        <span id="cal-today-badge" class="cal-today-badge hidden">0</span>
+      </button>
+
       <!-- Selector de idioma: Català o Castellano -->
       <div id="group-lang" class="pill-group" role="group" aria-label="Canviar idioma">
         <button id="btn-lang-ca" class="lang-btn active" data-lang="ca" type="button" title="Català">CAT</button>
@@ -483,6 +489,101 @@
       </div>
     </section>
   </main>
+
+
+  <!-- Modal del Calendario y Agenda Diaria (guardado persistente en localStorage) -->
+  <div id="calendar-modal-overlay" class="cal-modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="cal-modal-title">
+    <div id="calendar-modal-card" class="cal-modal-card">
+      <div class="cal-modal-header">
+        <div class="cal-modal-title-group">
+          <h2 id="cal-modal-title" class="cal-modal-title">📅 <span id="cal-title-text">Calendari i Agenda</span></h2>
+          <span id="cal-storage-pill" class="cal-storage-pill" title="Les dades es guarden automàticament a la memòria del dispositiu">💾 <span id="cal-storage-text">Guardat al dispositiu</span></span>
+        </div>
+        <div class="cal-header-actions">
+          <button id="btn-cal-export" class="cal-icon-btn" type="button" title="Descarregar còpia de seguretat">💾</button>
+          <button id="btn-cal-import" class="cal-icon-btn" type="button" title="Restaurar còpia de seguretat">📂</button>
+          <input id="cal-import-file" type="file" accept=".json,application/json" class="hidden" />
+          <button id="btn-close-calendar" class="cal-close-btn" type="button" aria-label="Tancar calendari">✕</button>
+        </div>
+      </div>
+
+      <div class="cal-modal-body">
+        <!-- Columna izquierda: Vista mensual -->
+        <div class="cal-month-panel">
+          <div class="cal-month-nav">
+            <button id="btn-cal-prev-month" class="cal-nav-btn" type="button" aria-label="Mes anterior">◀</button>
+            <div class="cal-month-label-wrap">
+              <strong id="cal-month-year" class="cal-month-year">Desembre 2026</strong>
+              <button id="btn-cal-today" class="cal-today-jump" type="button">Avui</button>
+            </div>
+            <button id="btn-cal-next-month" class="cal-nav-btn" type="button" aria-label="Mes següent">▶</button>
+          </div>
+
+          <div id="cal-weekdays" class="cal-weekdays" aria-hidden="true">
+            <span>Dl</span><span>Dt</span><span>Dc</span><span>Dj</span><span>Dv</span><span>Ds</span><span>Dg</span>
+          </div>
+
+          <div id="cal-days-grid" class="cal-days-grid" role="grid"></div>
+
+          <div class="cal-legend">
+            <span class="cal-legend-item"><i class="cal-dot dot-study"></i> <span id="cal-leg-study">Estudi</span></span>
+            <span class="cal-legend-item"><i class="cal-dot dot-exam"></i> <span id="cal-leg-exam">Examen</span></span>
+            <span class="cal-legend-item"><i class="cal-dot dot-personal"></i> <span id="cal-leg-personal">Personal</span></span>
+            <span class="cal-legend-item"><i class="cal-dot dot-important"></i> <span id="cal-leg-important">Important</span></span>
+          </div>
+        </div>
+
+        <!-- Columna derecha: Tareas y notas del día seleccionado -->
+        <div class="cal-day-panel">
+          <div class="cal-day-header">
+            <div>
+              <div id="cal-selected-date-label" class="cal-selected-date">Diumenge, 13 de desembre</div>
+              <div id="cal-day-stats" class="cal-day-stats">0 pendents</div>
+            </div>
+            <div id="cal-day-studied-badge" class="cal-day-studied hidden">⏳ 0h 00m</div>
+          </div>
+
+          <!-- Formulario rápido para añadir tarea ese día -->
+          <form id="cal-add-form" class="cal-add-form">
+            <div class="cal-add-row-main">
+              <input id="cal-task-input" type="text" maxlength="120" placeholder="Què vols fer aquest dia? Ex. Repassar tema 3..." autocomplete="off" />
+              <button id="btn-cal-add-task" class="btn btn-green btn-sm" type="submit">+ Afegir</button>
+            </div>
+            <div class="cal-add-row-meta">
+              <div class="cal-cat-chips" role="group" aria-label="Categoria">
+                <button type="button" class="cal-cat-chip active" data-cat="study">📚 <span data-cat-label="study">Estudi</span></button>
+                <button type="button" class="cal-cat-chip" data-cat="exam">📝 <span data-cat-label="exam">Examen</span></button>
+                <button type="button" class="cal-cat-chip" data-cat="personal">🌸 <span data-cat-label="personal">Personal</span></button>
+                <button type="button" class="cal-cat-chip" data-cat="important">⭐ <span data-cat-label="important">Important</span></button>
+              </div>
+              <label class="cal-time-wrap" title="Hora opcional">
+                <span>🕒</span>
+                <input id="cal-task-time" type="time" />
+              </label>
+            </div>
+          </form>
+
+          <!-- Lista de cosas por hacer ese día -->
+          <div class="cal-tasks-section">
+            <ul id="cal-tasks-list" class="cal-tasks-list"></ul>
+            <div id="cal-empty-state" class="cal-empty-state">
+              <span class="cal-empty-emoji">🌱</span>
+              <p id="cal-empty-text">Encara no hi ha cap cosa apuntada per a aquest dia. Escriu-ne una a dalt!</p>
+            </div>
+          </div>
+
+          <!-- Nota libre del día con autoguardado -->
+          <div class="cal-note-box">
+            <div class="cal-note-header">
+              <label for="cal-day-note" id="cal-note-label">📝 Notes del dia</label>
+              <span id="cal-note-saved-status" class="cal-note-saved">✓ Guardat</span>
+            </div>
+            <textarea id="cal-day-note" rows="2" maxlength="1000" placeholder="Apunta aquí recordatoris o idees per a aquest dia..."></textarea>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <script src="app.js"></script>
 </body>
