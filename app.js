@@ -136,6 +136,9 @@ const I18N = {
     toStudySubAuto: (m) => `Bloc de ${m} min iniciat automàticament.`,
     toStudyTitleManual: (name) => `📖 Descans acabat! Següent: ${name}`,
     toStudySubManual: (m) => `Prem Iniciar per començar els teus ${m} min d'estudi.`,
+    toStudyNoBreakSubAuto: (prevName, m) => `Has completat "${prevName}" (sense descans). Bloc de ${m} min iniciat automàticament.`,
+    toStudyNoBreakTitleManual: (prevName, nextName) => `📖 "${prevName}" completat! Següent: ${nextName}`,
+    toStudyNoBreakSubManual: (m) => `Sense descans. Prem Iniciar per començar els teus ${m} min d'estudi.`,
     keepOneBlock: "Necessites mantenir com a mínim 1 bloc a la sessió! Pots editar-ne els minuts a dalt. ✏️",
     blockUpdated: (s, b) => `Bloc actualitzat a ${s} min estudi / ${b} min descans! 📋`,
     blockAdded: (name, sLabel, b) => `Afegit "${name}" (${sLabel} + ${b}m descans) al teu pla! 📚✨`,
@@ -235,6 +238,9 @@ const I18N = {
     toStudySubAuto: (m) => `Bloque de ${m} min iniciado automáticamente.`,
     toStudyTitleManual: (name) => `📖 ¡Descanso terminado! Siguiente: ${name}`,
     toStudySubManual: (m) => `Pulsa Iniciar para comenzar tus ${m} min de estudio.`,
+    toStudyNoBreakSubAuto: (prevName, m) => `Has completado "${prevName}" (sin descanso). Bloque de ${m} min iniciado automáticamente.`,
+    toStudyNoBreakTitleManual: (prevName, nextName) => `📖 ¡"${prevName}" completado! Siguiente: ${nextName}`,
+    toStudyNoBreakSubManual: (m) => `Sin descanso. Pulsa Iniciar para comenzar tus ${m} min de estudio.`,
     keepOneBlock: "¡Necesitas mantener al menos 1 bloque en tu sesión! Puedes editar sus minutos arriba. ✏️",
     blockAdded: (name, sLabel, b) => `¡Añadido "${name}" (${sLabel} + ${b}m descanso) a tu plan! 📚✨`,
     blockUpdated: (s, b) => `¡Bloque actualizado a ${s} min estudio / ${b} min descanso! 📋`,
@@ -446,7 +452,7 @@ function restoreTimerState() {
     const blk = getCurrentBlock();
     modo = saved.modo === "descanso" ? "descanso" : "estudio";
     const defaultTotals = (modo === "estudio" ? blk.studyMin : blk.breakMin) * 60;
-    segonsTotals = typeof saved.segonsTotals === "number" && saved.segonsTotals > 0 ? saved.segonsTotals : defaultTotals;
+    segonsTotals = typeof saved.segonsTotals === "number" && saved.segonsTotals >= 0 ? saved.segonsTotals : defaultTotals;
     segonsRestants =
       typeof saved.segonsRestants === "number" && saved.segonsRestants >= 0
         ? Math.min(segonsTotals, saved.segonsRestants)
@@ -469,16 +475,45 @@ function restoreTimerState() {
           saveBlocksQueue();
           finishedBlockName = stepBlk.name;
 
-          modo = "descanso";
-          segonsTotals = stepBlk.breakMin * 60;
-          segonsRestants = segonsTotals;
+          if (stepBlk.breakMin === 0) {
+            const nextPending = blocksQueue.findIndex((b, idx) => idx > activeBlockIndex && !b.done);
+            const firstPending = blocksQueue.findIndex((b) => !b.done);
+            const nextIdx = nextPending !== -1 ? nextPending : firstPending;
 
-          if (!autoContinue) {
-            targetEnd = null;
-            break;
+            if (nextIdx === -1) {
+              modo = "estudio";
+              const lastBlk = getCurrentBlock();
+              segonsTotals = lastBlk.studyMin * 60;
+              segonsRestants = segonsTotals;
+              targetEnd = null;
+              break;
+            }
+
+            activeBlockIndex = nextIdx;
+            saveBlocksQueue();
+            const nextBlk = getCurrentBlock();
+            modo = "estudio";
+            segonsTotals = nextBlk.studyMin * 60;
+            segonsRestants = segonsTotals;
+
+            if (!autoContinue) {
+              targetEnd = null;
+              break;
+            }
+            targetEnd += segonsTotals * 1000;
+            remainingMs = targetEnd - Date.now();
+          } else {
+            modo = "descanso";
+            segonsTotals = stepBlk.breakMin * 60;
+            segonsRestants = segonsTotals;
+
+            if (!autoContinue) {
+              targetEnd = null;
+              break;
+            }
+            targetEnd += segonsTotals * 1000;
+            remainingMs = targetEnd - Date.now();
           }
-          targetEnd += segonsTotals * 1000;
-          remainingMs = targetEnd - Date.now();
         } else {
           const nextPending = blocksQueue.findIndex((b, idx) => idx > activeBlockIndex && !b.done);
           const firstPending = blocksQueue.findIndex((b) => !b.done);
@@ -1269,6 +1304,8 @@ const PERSONATGES = {
       blocCompletatManual: (mins, breakMins) => `🔔 Bloc completat! Has estudiat ${mins} min. Prem Iniciar quan vulguis començar els teus ${breakMins} min de descans. 🍵`,
       descansAcabatAuto: (num, mat, mins) => `🔔 Descans acabat! Ja he posat en marxa el Bloc ${num} · ${mat} (${mins} min). Tu pots! 🍃`,
       descansAcabatManual: (num, mat, mins) => `🔔 Descans acabat! Prem Iniciar per començar el Bloc ${num} · ${mat} (${mins} min). 🍃`,
+      blocSenseDescansAuto: (num, mat, mins) => `🔔 Bloc completat (sense descans)! Ja he posat en marxa el Bloc ${num} · ${mat} (${mins} min). Seguim a tope! 🍃`,
+      blocSenseDescansManual: (num, mat, mins) => `🔔 Bloc completat (sense descans)! Prem Iniciar per començar el Bloc ${num} · ${mat} (${mins} min). 🍃`,
       sessioCompletada: () => `🎉 Enhorabona! Has completat tots els blocs planificats de la teva sessió. Et mereixes un gran aplaudiment! ✨🍵`,
       llestEstudi: (num, mat, mins) => `A punt per al Bloc ${num} · ${mat} (${mins} min). Dóna-li a Iniciar quan vulguis! ✏️`,
       llestDescans: (mins) => `Mode descans activat (${mins} min). Estira les espatlles i descansa la vista. 🌙`,
@@ -1298,6 +1335,8 @@ const PERSONATGES = {
       blocCompletatManual: (mins, breakMins) => `🔔 ¡Bloque completado! Has estudiado ${mins} min. Pulsa Iniciar cuando quieras empezar tus ${breakMins} min de descanso. 🍵`,
       descansAcabatAuto: (num, mat, mins) => `🔔 ¡Descanso terminado! Ya he puesto en marcha el Bloque ${num} · ${mat} (${mins} min). ¡Tú puedes! 🍃`,
       descansAcabatManual: (num, mat, mins) => `🔔 ¡Descanso terminado! Pulsa Iniciar para empezar el Bloque ${num} · ${mat} (${mins} min). 🍃`,
+      blocSenseDescansAuto: (num, mat, mins) => `🔔 ¡Bloque completado (sin descanso)! Ya he puesto en marcha el Bloque ${num} · ${mat} (${mins} min). ¡Seguimos a tope! 🍃`,
+      blocSenseDescansManual: (num, mat, mins) => `🔔 ¡Bloque completado (sin descanso)! Pulsa Iniciar para empezar el Bloque ${num} · ${mat} (${mins} min). 🍃`,
       sessioCompletada: () => `🎉 ¡Enhorabuena! Has completado todos los bloques planificados de tu sesión. ¡Te mereces un gran aplauso! ✨🍵`,
       llestEstudi: (num, mat, mins) => `Listos para el Bloque ${num} · ${mat} (${mins} min). ¡Dale a Iniciar cuando quieras! ✏️`,
       llestDescans: (mins) => `Modo descanso activado (${mins} min). Estira los hombros y descansa la vista. 🌙`,
@@ -1331,6 +1370,8 @@ const PERSONATGES = {
       blocCompletatManual: (mins, breakMins) => `🔔 Bup, bup! ${mins} min completats! Prem Iniciar per als teus ${breakMins} min de descans. 🐾🎉`,
       descansAcabatAuto: (num, mat, mins) => `🔔 S'ha acabat la migdiada! Ja he començat el Bloc ${num} · ${mat} (${mins} min). Ànims! 🐶✨`,
       descansAcabatManual: (num, mat, mins) => `🔔 S'ha acabat la migdiada! Prem Iniciar per al Bloc ${num} · ${mat} (${mins} min). 🐶✨`,
+      blocSenseDescansAuto: (num, mat, mins) => `🔔 Bup, bup! Bloc acabat (sense descans)! Ja he començat el Bloc ${num} · ${mat} (${mins} min). Ànims! 🐶✨`,
+      blocSenseDescansManual: (num, mat, mins) => `🔔 Bup, bup! Bloc acabat (sense descans)! Prem Iniciar per al Bloc ${num} · ${mat} (${mins} min). 🐶✨`,
       sessioCompletada: () => `🎉 Bup, bup, bup! Has acabat tots els teus blocs d'estudi! Estic súper orgullosa de tu! 🐶💖`,
       llestEstudi: (num, mat, mins) => `A punt per al Bloc ${num} · ${mat} (${mins} min)! Prem Iniciar quan vulguis. 🐾📖`,
       llestDescans: (mins) => `Mode descans posat (${mins} min). Estira una mica l'esquena i pren-te un respir. 🌙🐾`,
@@ -1360,6 +1401,8 @@ const PERSONATGES = {
       blocCompletatManual: (mins, breakMins) => `🔔 ¡Guau, guau! ¡${mins} min completados! Pulsa Iniciar para tus ${breakMins} min de descanso. 🐾🎉`,
       descansAcabatAuto: (num, mat, mins) => `🔔 ¡Se acabó la siestecita! Ya empecé el Bloque ${num} · ${mat} (${mins} min). ¡Ánimo! 🐶✨`,
       descansAcabatManual: (num, mat, mins) => `🔔 ¡Se acabó la siestecita! Pulsa Iniciar para el Bloque ${num} · ${mat} (${mins} min). 🐶✨`,
+      blocSenseDescansAuto: (num, mat, mins) => `🔔 ¡Guau, guau! ¡Bloque terminado (sin descanso)! Ya empecé el Bloque ${num} · ${mat} (${mins} min). ¡Ánimo! 🐶✨`,
+      blocSenseDescansManual: (num, mat, mins) => `🔔 ¡Guau, guau! ¡Bloque terminado (sin descanso)! Pulsa Iniciar para el Bloque ${num} · ${mat} (${mins} min). 🐶✨`,
       sessioCompletada: () => `🎉 ¡Guau, guau, guau! ¡Has terminado todos tus bloques de estudio! ¡Estoy súper orgullosa de ti! 🐶💖`,
       llestEstudi: (num, mat, mins) => `¡Lista para el Bloque ${num} · ${mat} (${mins} min)! Pulsa Iniciar cuando quieras. 🐾📖`,
       llestDescans: (mins) => `Modo descanso puesto (${mins} min). Estira un poco la espalda y tómate un respiro. 🌙🐾`,
@@ -1748,6 +1791,7 @@ function canviarModo(nouModo, completat = false, carryOverMs = 0) {
   const tr = t();
   const prevBlk = getCurrentBlock();
   let sessionFinishedAll = false;
+  let skippedZeroBreak = false;
 
   if (completat) {
     if (modo === "estudio") {
@@ -1756,6 +1800,23 @@ function canviarModo(nouModo, completat = false, carryOverMs = 0) {
       actualitzarTempsAvui();
       prevBlk.done = true;
       saveBlocksQueue();
+
+      if (prevBlk.breakMin === 0) {
+        skippedZeroBreak = true;
+        nouModo = "estudio";
+        const nextPending = blocksQueue.findIndex((b, idx) => idx > activeBlockIndex && !b.done);
+        if (nextPending !== -1) {
+          activeBlockIndex = nextPending;
+        } else {
+          const firstPending = blocksQueue.findIndex((b) => !b.done);
+          if (firstPending !== -1) {
+            activeBlockIndex = firstPending;
+          } else {
+            sessionFinishedAll = true;
+          }
+        }
+        saveBlocksQueue();
+      }
     } else {
       const nextPending = blocksQueue.findIndex((b, idx) => idx > activeBlockIndex && !b.done);
       if (nextPending !== -1) {
@@ -1819,16 +1880,32 @@ function canviarModo(nouModo, completat = false, carryOverMs = 0) {
         showPhaseAlertBanner(
           "toStudy",
           tr.toStudyTitle(activeBlockIndex + 1, currentBlk.name),
-          tr.toStudySubAuto(currentBlk.studyMin)
+          skippedZeroBreak
+            ? tr.toStudyNoBreakSubAuto(prevBlk.name, currentBlk.studyMin)
+            : tr.toStudySubAuto(currentBlk.studyMin)
         );
-        const n3 = activeBlockIndex + 1, m3 = currentBlk.name, s3 = currentBlk.studyMin; escriureDialeg(() => getPersonaData().descansAcabatAuto(n3, m3, s3));
+        const n3 = activeBlockIndex + 1, m3 = currentBlk.name, s3 = currentBlk.studyMin;
+        escriureDialeg(() =>
+          skippedZeroBreak
+            ? getPersonaData().blocSenseDescansAuto(n3, m3, s3)
+            : getPersonaData().descansAcabatAuto(n3, m3, s3)
+        );
       } else {
         showPhaseAlertBanner(
           "toStudy",
-          tr.toStudyTitleManual(currentBlk.name),
-          tr.toStudySubManual(currentBlk.studyMin)
+          skippedZeroBreak
+            ? tr.toStudyNoBreakTitleManual(prevBlk.name, currentBlk.name)
+            : tr.toStudyTitleManual(currentBlk.name),
+          skippedZeroBreak
+            ? tr.toStudyNoBreakSubManual(currentBlk.studyMin)
+            : tr.toStudySubManual(currentBlk.studyMin)
         );
-        const n4 = activeBlockIndex + 1, m4 = currentBlk.name, s4 = currentBlk.studyMin; escriureDialeg(() => getPersonaData().descansAcabatManual(n4, m4, s4));
+        const n4 = activeBlockIndex + 1, m4 = currentBlk.name, s4 = currentBlk.studyMin;
+        escriureDialeg(() =>
+          skippedZeroBreak
+            ? getPersonaData().blocSenseDescansManual(n4, m4, s4)
+            : getPersonaData().descansAcabatManual(n4, m4, s4)
+        );
       }
     }
   } else {
@@ -1919,6 +1996,11 @@ btnIniciar.addEventListener("click", () => {
   }
 
   const blk = getCurrentBlock();
+  if (segonsRestants <= 0) {
+    canviarModo(modo === "estudio" ? "descanso" : "estudio", true, 0);
+    return;
+  }
+
   playCozyChime("start");
   arrancarIntervalReloj(0);
 
@@ -1931,12 +2013,25 @@ btnIniciar.addEventListener("click", () => {
 });
 
 btnReiniciar.addEventListener("click", () => canviarModo(modo, false));
-btnSaltar.addEventListener("click", () => canviarModo(modo === "estudio" ? "descanso" : "estudio", false));
+btnSaltar.addEventListener("click", () => {
+  if (modo === "estudio" && getCurrentBlock().breakMin === 0 && blocksQueue.length > 1) {
+    seleccionarBloque((activeBlockIndex + 1) % blocksQueue.length);
+    return;
+  }
+  canviarModo(modo === "estudio" ? "descanso" : "estudio", false);
+});
+
+function parseBreakMinutes(rawVal, fallback = 5) {
+  if (rawVal === "" || rawVal === null || rawVal === undefined) return fallback;
+  const num = Number(rawVal);
+  if (Number.isNaN(num)) return fallback;
+  return Math.max(0, Math.min(60, Math.floor(num)));
+}
 
 function applyTimesToActiveBlock(studyVal, breakVal) {
   const blk = getCurrentBlock();
   blk.studyMin = Math.max(1, Math.min(240, Number(studyVal) || 25));
-  blk.breakMin = Math.max(1, Math.min(60, Number(breakVal) || 5));
+  blk.breakMin = parseBreakMinutes(breakVal, 5);
   saveBlocksQueue();
   canviarModo(modo, false);
   const s8 = blk.studyMin, b8 = blk.breakMin; escriureDialeg(() => t().blockUpdated(s8, b8));
@@ -1977,7 +2072,7 @@ btnSaveNewBlock.addEventListener("click", () => {
   const tr = t();
   const rawName = newBlockNameInput.value.trim();
   const studyMin = Math.max(1, Math.min(240, Number(newBlockStudyInput.value) || 50));
-  const breakMin = Math.max(1, Math.min(60, Number(newBlockBreakInput.value) || 10));
+  const breakMin = parseBreakMinutes(newBlockBreakInput.value, 10);
   const name = rawName || `${tr.blockWord} ${blocksQueue.length + 1}`;
 
   blocksQueue.push({
