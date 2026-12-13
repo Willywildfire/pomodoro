@@ -294,7 +294,7 @@ btnAutoContinue.addEventListener("click", () => {
   autoContinue = !autoContinue;
   localStorage.setItem(AUTO_CONTINUE_KEY, String(autoContinue));
   updateAutoContinueUI();
-  escriureDialeg(autoContinue ? t().autoOnMsg : t().autoOffMsg);
+  const snapAuto = autoContinue; escriureDialeg(() => (snapAuto ? t().autoOnMsg : t().autoOffMsg));
 });
 
 // ============================================================================
@@ -704,7 +704,7 @@ btnTestAlert.addEventListener("click", () => {
   const tr = t();
   playTransitionChime("toBreak");
   showPhaseAlertBanner("toBreak", tr.testBannerTitle, tr.testBannerSub);
-  escriureDialeg(tr.testDialogue);
+  escriureDialeg(() => t().testDialogue);
 });
 
 function stopAmbientSoundNodes() {
@@ -945,7 +945,7 @@ function setAmbientMode(newMode) {
 
   const p = getPersonaData();
   if (!targetMode) {
-    escriureDialeg(p.soOff);
+    escriureDialeg(() => getPersonaData().soOff);
     return;
   }
 
@@ -973,7 +973,7 @@ function setAmbientMode(newMode) {
     }
   }
 
-  escriureDialeg(p.modesSo[targetMode]);
+  const snapMode = targetMode; escriureDialeg(() => getPersonaData().modesSo[snapMode]);
 }
 
 // ============================================================================
@@ -1036,7 +1036,7 @@ function toggleCozyMusic() {
       musicBusGain.gain.cancelScheduledValues(now);
       musicBusGain.gain.setTargetAtTime(0.0001, now, 0.25);
     }
-    escriureDialeg(p.musicaOff);
+    escriureDialeg(() => getPersonaData().musicaOff);
     return;
   }
 
@@ -1062,7 +1062,7 @@ function toggleCozyMusic() {
     }
   }
 
-  escriureDialeg(p.musicaOn);
+  escriureDialeg(() => getPersonaData().musicaOn);
 }
 
 volumeSlider.addEventListener("input", () => {
@@ -1238,8 +1238,26 @@ function playCozyChime(type = "start") {
   } catch (e) {}
 }
 
-function escriureDialeg(text) {
-  if (typingInterval) clearInterval(typingInterval);
+let lastDialogueResolver = null;
+
+function escriureDialeg(textOrResolver, instant = false) {
+  if (typeof textOrResolver === "function") {
+    lastDialogueResolver = textOrResolver;
+  } else {
+    lastDialogueResolver = () => String(textOrResolver ?? "");
+  }
+
+  const text = String(lastDialogueResolver() ?? "");
+  if (typingInterval) {
+    clearInterval(typingInterval);
+    typingInterval = null;
+  }
+
+  if (instant) {
+    dialegText.textContent = text;
+    return;
+  }
+
   dialegText.textContent = "";
   let i = 0;
   typingInterval = setInterval(() => {
@@ -1250,6 +1268,14 @@ function escriureDialeg(text) {
       typingInterval = null;
     }
   }, 18);
+}
+
+function retraduirDialegActual() {
+  if (typeof lastDialogueResolver === "function") {
+    escriureDialeg(lastDialogueResolver, false);
+  } else {
+    escriureDialeg(() => getPersonaData().salutacioCanvi, false);
+  }
 }
 
 function seleccionarPersonatge(nouPersonatge, ambSo = true) {
@@ -1280,7 +1306,7 @@ function seleccionarPersonatge(nouPersonatge, ambSo = true) {
   dialegBox.classList.toggle("tema-bella", charMeta.isBella);
 
   if (ambSo) playCozyChime("switch");
-  escriureDialeg(data.salutacioCanvi);
+  escriureDialeg(() => getPersonaData().salutacioCanvi);
 }
 
 // ============================================================================
@@ -1348,7 +1374,7 @@ function aplicarIdioma(nouLang, ambSaludo = false) {
 
   if (ambSaludo) {
     playCozyChime("switch");
-    escriureDialeg(tr.langSwitched);
+    retraducirDialegActual();
   }
 }
 
@@ -1579,7 +1605,7 @@ function canviarModo(nouModo, completat = false, carryOverMs = 0) {
     if (sessionFinishedAll) {
       playTransitionChime("allDone");
       showPhaseAlertBanner("allDone", tr.allDoneTitle, tr.allDoneSub);
-      escriureDialeg(p.sessioCompletada());
+      escriureDialeg(() => getPersonaData().sessioCompletada());
       return;
     }
 
@@ -1592,14 +1618,14 @@ function canviarModo(nouModo, completat = false, carryOverMs = 0) {
           tr.toBreakTitle(currentBlk.breakMin),
           tr.toBreakSubAuto(prevBlk.name)
         );
-        escriureDialeg(p.blocCompletatAuto(prevBlk.studyMin, currentBlk.breakMin));
+        const s1 = prevBlk.studyMin, b1 = currentBlk.breakMin; escriureDialeg(() => getPersonaData().blocCompletatAuto(s1, b1));
       } else {
         showPhaseAlertBanner(
           "toBreak",
           tr.toBreakTitle(currentBlk.breakMin),
           tr.toBreakSubManual(prevBlk.name)
         );
-        escriureDialeg(p.blocCompletatManual(prevBlk.studyMin, currentBlk.breakMin));
+        const s2 = prevBlk.studyMin, b2 = currentBlk.breakMin; escriureDialeg(() => getPersonaData().blocCompletatManual(s2, b2));
       }
     } else {
       playTransitionChime("toStudy");
@@ -1610,21 +1636,22 @@ function canviarModo(nouModo, completat = false, carryOverMs = 0) {
           tr.toStudyTitle(activeBlockIndex + 1, currentBlk.name),
           tr.toStudySubAuto(currentBlk.studyMin)
         );
-        escriureDialeg(p.descansAcabatAuto(activeBlockIndex + 1, currentBlk.name, currentBlk.studyMin));
+        const n3 = activeBlockIndex + 1, m3 = currentBlk.name, s3 = currentBlk.studyMin; escriureDialeg(() => getPersonaData().descansAcabatAuto(n3, m3, s3));
       } else {
         showPhaseAlertBanner(
           "toStudy",
           tr.toStudyTitleManual(currentBlk.name),
           tr.toStudySubManual(currentBlk.studyMin)
         );
-        escriureDialeg(p.descansAcabatManual(activeBlockIndex + 1, currentBlk.name, currentBlk.studyMin));
+        const n4 = activeBlockIndex + 1, m4 = currentBlk.name, s4 = currentBlk.studyMin; escriureDialeg(() => getPersonaData().descansAcabatManual(n4, m4, s4));
       }
     }
   } else {
-    escriureDialeg(
-      modo === "estudio"
-        ? p.llestEstudi(activeBlockIndex + 1, currentBlk.name, currentBlk.studyMin)
-        : p.llestDescans(currentBlk.breakMin)
+    const snapModo1 = modo, n5 = activeBlockIndex + 1, m5 = currentBlk.name, s5 = currentBlk.studyMin, b5 = currentBlk.breakMin;
+    escriureDialeg(() =>
+      snapModo1 === "estudio"
+        ? getPersonaData().llestEstudi(n5, m5, s5)
+        : getPersonaData().llestDescans(b5)
     );
   }
 }
@@ -1647,14 +1674,13 @@ function seleccionarBloque(index) {
 
   actualitzarBloqueUI();
   actualitzarPantalla();
-  escriureDialeg(
-    getPersonaData().llestEstudi(activeBlockIndex + 1, blk.name, blk.studyMin)
-  );
+  const n6 = activeBlockIndex + 1, m6 = blk.name, s6 = blk.studyMin;
+  escriureDialeg(() => getPersonaData().llestEstudi(n6, m6, s6));
 }
 
 function eliminarBloque(index) {
   if (blocksQueue.length <= 1) {
-    escriureDialeg(t().keepOneBlock);
+    escriureDialeg(() => t().keepOneBlock);
     return;
   }
   const wasActive = index === activeBlockIndex;
@@ -1690,7 +1716,7 @@ btnIniciar.addEventListener("click", () => {
     syncTimerWithClock();
     aturarTemporitzador();
     playCozyChime("pause");
-    escriureDialeg(p.pausa);
+    escriureDialeg(() => getPersonaData().pausa);
     return;
   }
 
@@ -1709,10 +1735,11 @@ btnIniciar.addEventListener("click", () => {
   playCozyChime("start");
   arrancarIntervalReloj(0);
 
-  escriureDialeg(
-    modo === "estudio"
-      ? p.iniciEstudi(blk.name, blk.studyMin)
-      : p.iniciDescans(blk.breakMin)
+  const snapModo2 = modo, m7 = blk.name, s7 = blk.studyMin, b7 = blk.breakMin;
+  escriureDialeg(() =>
+    snapModo2 === "estudio"
+      ? getPersonaData().iniciEstudi(m7, s7)
+      : getPersonaData().iniciDescans(b7)
   );
 });
 
@@ -1725,7 +1752,7 @@ function applyTimesToActiveBlock(studyVal, breakVal) {
   blk.breakMin = Math.max(1, Math.min(60, Number(breakVal) || 5));
   saveBlocksQueue();
   canviarModo(modo, false);
-  escriureDialeg(t().blockUpdated(blk.studyMin, blk.breakMin));
+  const s8 = blk.studyMin, b8 = blk.breakMin; escriureDialeg(() => t().blockUpdated(s8, b8));
 }
 
 btnAplicar.addEventListener("click", () => {
@@ -1777,7 +1804,7 @@ btnSaveNewBlock.addEventListener("click", () => {
   newBlockNameInput.value = "";
   addBlockForm.classList.add("hidden");
   actualitzarBloqueUI();
-  escriureDialeg(tr.blockAdded(name, formatDurationBadge(studyMin), breakMin));
+  const n9 = name, s9 = formatDurationBadge(studyMin), b9 = breakMin; escriureDialeg(() => t().blockAdded(n9, s9, b9));
 });
 
 btnCharCanela.addEventListener("click", () => {
@@ -1803,24 +1830,18 @@ bloqueTitulo.addEventListener("click", () => {
     blk.name = novaMateria.trim();
     saveBlocksQueue();
     actualitzarBloqueUI();
-    escriureDialeg(getPersonaData().novaMateria(blk.name));
+    const m10 = blk.name; escriureDialeg(() => getPersonaData().novaMateria(m10));
   }
 });
 
 function seguentFrase() {
   const consells = getPersonaData().consells;
   fraseIdx = (fraseIdx + 1) % consells.length;
-  escriureDialeg(consells[fraseIdx]);
+  const snapIdx = fraseIdx; escriureDialeg(() => getPersonaData().consells[snapIdx]);
 }
 
 dialegBox.addEventListener("click", seguentFrase);
 canelaClick.addEventListener("click", seguentFrase);
-
-// Inicialización
-actualitzarTempsAvui();
-aplicarIdioma(currentLang, false);
-seleccionarPersonatge(personatgeActual, false);
-
 
 // ============================================================================
 // CALENDARIO Y AGENDA DIARIA PERSISTENTE (localStorage: pomodoro_cozy_calendar_v1)
@@ -2128,7 +2149,7 @@ function renderSelectedDayPanel() {
         saveBlocksQueue();
         actualitzarBloqueUI();
         playCozyChime("switch");
-        escriureDialeg(tr.calSentToPomoMsg(cleanName));
+        const snapCalName = cleanName; escriureDialeg(() => t().calSentToPomoMsg(snapCalName));
       });
 
       // Editar texto de la tarea
@@ -2314,7 +2335,7 @@ btnCalExport.addEventListener("click", () => {
   a.download = `pomodoro-cozy-calendari-${toLocalDateKey(new Date())}.json`;
   a.click();
   URL.revokeObjectURL(url);
-  escriureDialeg(t().calBackupOk);
+  escriureDialeg(() => t().calBackupOk);
 });
 
 btnCalImport.addEventListener("click", () => {
@@ -2336,9 +2357,9 @@ calImportFile.addEventListener("change", (e) => {
       saveCalendarData();
       renderCalendarGrid();
       renderSelectedDayPanel();
-      escriureDialeg(t().calRestoreOk);
+      escriureDialeg(() => t().calRestoreOk);
     } catch (err) {
-      escriureDialeg(t().calRestoreErr);
+      escriureDialeg(() => t().calRestoreErr);
     } finally {
       calImportFile.value = "";
     }
@@ -2358,7 +2379,11 @@ window.addEventListener("storage", (e) => {
   }
 });
 
-// Inicializar badge e idioma del calendario al cargar
-updateCalendarLanguageUI();
+// ============================================================================
+// INICIALIZACIÓN GLOBAL DE LA APLICACIÓN
+// ============================================================================
+actualitzarTempsAvui();
+aplicarIdioma(currentLang, false);
+seleccionarPersonatge(personatgeActual, false);
 updateTodayCalendarBadge();
 syncCalendarCharacterTheme();

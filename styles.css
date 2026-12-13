@@ -1926,3 +1926,21 @@ body.mode-alfa .window-alpha {
     max-height: 180px;
   }
 }
+
+/* Optimización táctil instantánea para iPadOS Safari */
+.pill,
+.calendar-pill-btn,
+.lang-btn,
+.char-btn,
+.sound-btn,
+.music-toggle-btn,
+.cal-day-cell,
+.cal-nav-btn,
+.cal-today-jump,
+.cal-cat-chip,
+.cal-check-btn,
+.cal-mini-action,
+.cal-close-btn,
+.cal-icon-btn {
+  touch-action: manipulation;
+}
