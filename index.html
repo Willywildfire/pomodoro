@@ -17,8 +17,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=16" />
-  <link rel="stylesheet" href="canela-esquerra.css?v=16" />
+  <link rel="stylesheet" href="styles.css?v=17" />
+  <link rel="stylesheet" href="canela-esquerra.css?v=17" />
 </head>
 <body>
   <!-- Puente nativo HTML5 Audio para mantener el sonido activo con pantalla bloqueada o en segundo plano en iPad -->
@@ -58,18 +58,20 @@
         <button id="btn-char-bella" class="char-btn" data-char="bella" type="button">🐶 Bella</button>
       </div>
 
-      <!-- Selector de los 3 modos de ambiente + música suave -->
+      <!-- Selector de los 3 modos de ambiente + música suave + silenciar todo -->
       <div id="group-sound" class="pill-group" role="group" aria-label="Modes de so i música ambient">
         <button id="btn-sound-lluvia" class="sound-btn" data-sound="lluvia" type="button">🌧️ Pluja</button>
         <button id="btn-sound-hoguera" class="sound-btn" data-sound="hoguera" type="button">🔥 Foguera</button>
         <button id="btn-sound-alfa" class="sound-btn" data-sound="alfa" type="button">🧠 Ones Alfa</button>
         <span class="divider-dot" aria-hidden="true"></span>
         <button id="btn-music-toggle" class="music-toggle-btn" type="button">🎵 Música</button>
+        <span class="divider-dot" aria-hidden="true"></span>
+        <button id="btn-mute-all" class="mute-all-btn" type="button" aria-pressed="false" title="Silenciar-ho tot (ambient, música i notificacions)">🔇 Silenciar tot</button>
       </div>
 
       <!-- Control de volumen del sonido ambiental -->
       <div id="pill-volume" class="volume-pill" title="Volum del so i la música">
-        <span id="vol-icon">🔈</span>
+        <span id="vol-icon" role="button" tabindex="0" style="cursor: pointer;">🔈</span>
         <input id="sound-volume" type="range" min="0" max="100" value="50" aria-label="Volum" />
       </div>
     </header>
@@ -587,6 +589,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=16"></script>
+  <script src="app.js?v=17"></script>
 </body>
 </html>

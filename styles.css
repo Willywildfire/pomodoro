@@ -308,6 +308,32 @@ body {
   box-shadow: 0 2px 0 var(--music-teal-dark);
 }
 
+.mute-all-btn {
+  font-family: inherit;
+  border: none;
+  background: transparent;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 0.8rem;
+  font-weight: 900;
+  color: #6b5b4a;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+  touch-action: manipulation;
+}
+
+.mute-all-btn:hover {
+  color: #3d3022;
+  background: #f3ecdc;
+}
+
+.mute-all-btn.active {
+  background: #d95b5b;
+  color: #ffffff;
+  box-shadow: 0 2px 0 #a83c3c;
+}
+
 .divider-dot {
   width: 4px;
   height: 4px;

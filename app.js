@@ -68,6 +68,7 @@ const btnSoundLluvia = document.getElementById("btn-sound-lluvia");
 const btnSoundHoguera = document.getElementById("btn-sound-hoguera");
 const btnSoundAlfa = document.getElementById("btn-sound-alfa");
 const btnMusicToggle = document.getElementById("btn-music-toggle");
+const btnMuteAll = document.getElementById("btn-mute-all");
 const volumeSlider = document.getElementById("sound-volume");
 const volIcon = document.getElementById("vol-icon");
 
@@ -90,6 +91,9 @@ const I18N = {
     soundAlfaTip: "Ones Alfa 10 Hz per a concentració profunda",
     music: "🎵 Música",
     musicTip: "Afegir acords suaus de música d'estudi",
+    muteAllOff: "🔇 Silenciar tot",
+    muteAllOn: "🔇 Tot silenciat",
+    muteAllTip: "Aturar tots els sons (ambient, música i avisos)",
     volumeTip: "Volum del so i la música",
     charHoverTip: "Fes clic per parlar amb la teva companya",
     dialegHoverTip: "Fes clic per veure un altre consell",
@@ -192,6 +196,9 @@ const I18N = {
     soundAlfaTip: "Ondas Alfa 10 Hz para concentración profunda",
     music: "🎵 Música",
     musicTip: "Añadir acordes suaves de música de estudio",
+    muteAllOff: "🔇 Silenciar todo",
+    muteAllOn: "🔇 Todo silenciado",
+    muteAllTip: "Parar todos los sonidos (ambiente, música y avisos)",
     volumeTip: "Volumen del sonido y la música",
     charHoverTip: "Haz clic para hablar con tu compañera",
     dialegHoverTip: "Haz clic para ver otro consejo",
@@ -594,13 +601,78 @@ let keepAliveOsc = null;
 let keepAliveGain = null;
 let audioClockWatcherId = null;
 
+const MUTE_ALL_KEY = "pomodoro_cozy_mute_all_v1";
+let isAllMuted = localStorage.getItem(MUTE_ALL_KEY) === "true";
+
 let activeSoundMode = null;
 let isMusicEnabled = false;
 
 let activeAmbientNodes = [];
 let activeAmbientTimers = [];
+let activeMusicNodes = [];
 let musicIntervalId = null;
 let musicChordIndex = 0;
+
+function getEffectiveMasterGain() {
+  if (isAllMuted) return 0;
+  return getSliderVolume();
+}
+
+function updateMuteAllUI() {
+  const tr = t();
+  if (btnMuteAll) {
+    btnMuteAll.textContent = isAllMuted ? tr.muteAllOn : tr.muteAllOff;
+    btnMuteAll.title = tr.muteAllTip;
+    btnMuteAll.classList.toggle("active", isAllMuted);
+    btnMuteAll.setAttribute("aria-pressed", String(isAllMuted));
+  }
+  const v = getSliderVolume();
+  if (volIcon) {
+    volIcon.textContent = isAllMuted || v === 0 ? "🔇" : v < 0.4 ? "🔉" : "🔊";
+  }
+}
+
+function setAllMuted(muted, withDialogue = false) {
+  isAllMuted = Boolean(muted);
+  localStorage.setItem(MUTE_ALL_KEY, String(isAllMuted));
+  updateMuteAllUI();
+
+  if (isAllMuted) {
+    if (activeSoundMode) {
+      activeSoundMode = null;
+      document.body.classList.remove("mode-lluvia", "mode-hoguera", "mode-alfa");
+      soundBtns.forEach((btn) => btn.classList.remove("active"));
+      stopAmbientSoundNodes();
+    }
+    if (isMusicEnabled) {
+      isMusicEnabled = false;
+      btnMusicToggle.classList.remove("active");
+      if (musicIntervalId) {
+        clearInterval(musicIntervalId);
+        musicIntervalId = null;
+      }
+      stopCozyMusicNodes();
+    }
+    if (audioCtx && masterBusGain) {
+      const now = audioCtx.currentTime;
+      masterBusGain.gain.cancelScheduledValues(now);
+      masterBusGain.gain.setValueAtTime(0, now);
+    }
+    updateMediaSessionMetadata();
+  } else {
+    if (audioCtx && masterBusGain) {
+      const now = audioCtx.currentTime;
+      masterBusGain.gain.cancelScheduledValues(now);
+      masterBusGain.gain.setTargetAtTime(getSliderVolume(), now, 0.04);
+    }
+  }
+
+  if (withDialogue) {
+    if (!isAllMuted) playCozyChime("switch");
+    const snapMuted = isAllMuted;
+    escriureDialeg(() => (snapMuted ? getPersonaData().muteAllOnMsg : getPersonaData().muteAllOffMsg));
+  }
+}
 
 function updateMediaSessionMetadata() {
   if (!("mediaSession" in navigator)) return;
@@ -622,8 +694,8 @@ function updateMediaSessionMetadata() {
     };
 
     const parts = [`${modeTag} · ${blk.name}`];
-    if (activeSoundMode) parts.push(soundNames[activeSoundMode]);
-    if (isMusicEnabled) parts.push("Música");
+    if (!isAllMuted && activeSoundMode) parts.push(soundNames[activeSoundMode]);
+    if (!isAllMuted && isMusicEnabled) parts.push("Música");
 
     navigator.mediaSession.metadata = new MediaMetadata({
       title: parts.join(" · "),
@@ -631,7 +703,7 @@ function updateMediaSessionMetadata() {
       album: "Pomodoro Cozy"
     });
 
-    const hasAudioOrTimer = Boolean(activeSoundMode || isMusicEnabled || isRunning);
+    const hasAudioOrTimer = Boolean((!isAllMuted && (activeSoundMode || isMusicEnabled)) || isRunning);
     navigator.mediaSession.playbackState = hasAudioOrTimer ? "playing" : "paused";
   } catch (e) {}
 }
@@ -675,7 +747,7 @@ function ensureAudioGraph() {
     finalOutputMixer.connect(audioCtx.destination);
 
     masterBusGain = audioCtx.createGain();
-    masterBusGain.gain.value = getSliderVolume();
+    masterBusGain.gain.value = getEffectiveMasterGain();
     masterBusGain.connect(finalOutputMixer);
 
     ambientBusGain = audioCtx.createGain();
@@ -766,45 +838,47 @@ function getSliderVolume() {
 // SISTEMA DE AVISO SONORO, VISUAL Y NOTIFICACIÓN AL CAMBIAR DE FASE
 // ============================================================================
 function playTransitionChime(alertType = "toBreak") {
+  if (isAllMuted || getSliderVolume() <= 0) return;
   try {
     const ctx = ensureAudioGraph();
     if (!ctx) return;
     activateBackgroundAudioBridge();
 
     const triggerNotes = () => {
+      if (isAllMuted || getSliderVolume() <= 0) return;
       const now = ctx.currentTime;
       let sequence;
       if (alertType === "toBreak") {
         sequence = [
-          { freq: 659.25, t: 0.00, dur: 0.32 },
-          { freq: 523.25, t: 0.14, dur: 0.32 },
-          { freq: 392.00, t: 0.28, dur: 0.38 },
-          { freq: 523.25, t: 0.44, dur: 0.55 },
-          { freq: 659.25, t: 0.82, dur: 0.30 },
-          { freq: 783.99, t: 0.98, dur: 0.65 }
+          { freq: 659.25, t: 0.00, dur: 0.34 },
+          { freq: 523.25, t: 0.14, dur: 0.34 },
+          { freq: 392.00, t: 0.28, dur: 0.40 },
+          { freq: 523.25, t: 0.44, dur: 0.56 },
+          { freq: 659.25, t: 0.82, dur: 0.32 },
+          { freq: 783.99, t: 0.98, dur: 0.68 }
         ];
       } else if (alertType === "toStudy") {
         sequence = [
-          { freq: 523.25, t: 0.00, dur: 0.26 },
-          { freq: 659.25, t: 0.13, dur: 0.26 },
-          { freq: 783.99, t: 0.26, dur: 0.28 },
-          { freq: 1046.50, t: 0.40, dur: 0.60 },
-          { freq: 783.99, t: 0.72, dur: 0.24 },
-          { freq: 1046.50, t: 0.88, dur: 0.65 }
+          { freq: 523.25, t: 0.00, dur: 0.28 },
+          { freq: 659.25, t: 0.13, dur: 0.28 },
+          { freq: 783.99, t: 0.26, dur: 0.30 },
+          { freq: 1046.50, t: 0.40, dur: 0.62 },
+          { freq: 783.99, t: 0.72, dur: 0.25 },
+          { freq: 1046.50, t: 0.88, dur: 0.68 }
         ];
       } else {
         sequence = [
-          { freq: 523.25, t: 0.00, dur: 0.22 },
-          { freq: 659.25, t: 0.12, dur: 0.22 },
-          { freq: 783.99, t: 0.24, dur: 0.22 },
-          { freq: 1046.50, t: 0.36, dur: 0.45 },
-          { freq: 880.00, t: 0.66, dur: 0.25 },
-          { freq: 1046.50, t: 0.84, dur: 0.75 }
+          { freq: 523.25, t: 0.00, dur: 0.24 },
+          { freq: 659.25, t: 0.12, dur: 0.24 },
+          { freq: 783.99, t: 0.24, dur: 0.24 },
+          { freq: 1046.50, t: 0.36, dur: 0.48 },
+          { freq: 880.00, t: 0.66, dur: 0.26 },
+          { freq: 1046.50, t: 0.84, dur: 0.78 }
         ];
       }
 
-      const vol = Math.max(0.2, Math.min(0.48, getSliderVolume() * 0.6));
-      const chimeDest = finalOutputMixer || ctx.destination;
+      const vol = Math.min(0.65, Math.max(0.06, getSliderVolume() * 0.72));
+      const chimeDest = masterBusGain || finalOutputMixer || ctx.destination;
 
       sequence.forEach((n) => {
         const osc = ctx.createOscillator();
@@ -818,7 +892,7 @@ function playTransitionChime(alertType = "toBreak") {
         overtone.frequency.setValueAtTime(n.freq * 2, now + n.t);
 
         const overtoneGain = ctx.createGain();
-        overtoneGain.gain.value = 0.22;
+        overtoneGain.gain.value = 0.16;
 
         gain.gain.setValueAtTime(0.0001, now + n.t);
         gain.gain.exponentialRampToValueAtTime(vol, now + n.t + 0.025);
@@ -916,7 +990,10 @@ btnTestAlert.addEventListener("click", () => {
 });
 
 function stopAmbientSoundNodes() {
-  activeAmbientTimers.forEach((id) => clearInterval(id));
+  activeAmbientTimers.forEach((id) => {
+    clearInterval(id);
+    clearTimeout(id);
+  });
   activeAmbientTimers = [];
 
   const nodesToStop = [...activeAmbientNodes];
@@ -929,10 +1006,23 @@ function stopAmbientSoundNodes() {
         if (node.disconnect) node.disconnect();
       } catch (e) {}
     });
-  }, 120);
+  }, 140);
 }
 
-function createNoiseBuffer(ctx, type = "pink", durationSec = 4) {
+function stopCozyMusicNodes() {
+  const nodesToStop = [...activeMusicNodes];
+  activeMusicNodes = [];
+  setTimeout(() => {
+    nodesToStop.forEach((node) => {
+      try {
+        if (node.stop) node.stop();
+        if (node.disconnect) node.disconnect();
+      } catch (e) {}
+    });
+  }, 280);
+}
+
+function createNoiseBuffer(ctx, type = "pink", durationSec = 5) {
   const sampleRate = ctx.sampleRate;
   const length = sampleRate * durationSec;
   const buffer = ctx.createBuffer(1, length, sampleRate);
@@ -946,6 +1036,10 @@ function createNoiseBuffer(ctx, type = "pink", durationSec = 4) {
       lastOut = data[i];
       data[i] *= 2.8;
     }
+  } else if (type === "white") {
+    for (let i = 0; i < length; i++) {
+      data[i] = (Math.random() * 2 - 1) * 0.45;
+    }
   } else {
     let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
     for (let i = 0; i < length; i++) {
@@ -956,12 +1050,12 @@ function createNoiseBuffer(ctx, type = "pink", durationSec = 4) {
       b3 = 0.86650 * b3 + white * 0.3104856;
       b4 = 0.55000 * b4 + white * 0.5329522;
       b5 = -0.7616 * b5 - white * 0.0168980;
-      data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.045;
+      data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.048;
       b6 = white * 0.115926;
     }
   }
 
-  const fadeSamples = Math.floor(sampleRate * 0.15);
+  const fadeSamples = Math.floor(sampleRate * 0.22);
   for (let i = 0; i < fadeSamples; i++) {
     const ratio = i / fadeSamples;
     data[i] = data[i] * ratio + data[length - fadeSamples + i] * (1 - ratio);
@@ -970,161 +1064,366 @@ function createNoiseBuffer(ctx, type = "pink", durationSec = 4) {
   return buffer;
 }
 
+// ----------------------------------------------------------------------------
+// 1) LLUVIA REALISTA EN ESTÉREO (cortina de lluvia + techo cálido + gotas orgánicas)
+// ----------------------------------------------------------------------------
 function startLluviaSound(ctx, dest) {
-  const rainBuf = createNoiseBuffer(ctx, "pink", 5);
-  const src = ctx.createBufferSource();
-  src.buffer = rainBuf;
-  src.loop = true;
+  const rainBufL = createNoiseBuffer(ctx, "pink", 6);
+  const rainBufR = createNoiseBuffer(ctx, "pink", 6);
+  const roofBuf = createNoiseBuffer(ctx, "brown", 5);
+  const dropImpulseBuf = createNoiseBuffer(ctx, "white", 1);
 
-  const hp = ctx.createBiquadFilter();
-  hp.type = "highpass";
-  hp.frequency.value = 140;
+  const merger = ctx.createChannelMerger(2);
 
-  const lp = ctx.createBiquadFilter();
-  lp.type = "lowpass";
-  lp.frequency.value = 950;
-  lp.Q.value = 0.5;
+  // Canal Izquierdo de cortina de lluvia
+  const srcL = ctx.createBufferSource();
+  srcL.buffer = rainBufL;
+  srcL.loop = true;
 
-  const rainGain = ctx.createGain();
-  rainGain.gain.value = 0.85;
+  const hpL = ctx.createBiquadFilter();
+  hpL.type = "highpass";
+  hpL.frequency.value = 170;
 
-  src.connect(hp);
-  hp.connect(lp);
-  lp.connect(rainGain);
-  rainGain.connect(dest);
-  src.start();
-  activeAmbientNodes.push(src, hp, lp, rainGain);
+  const lpL = ctx.createBiquadFilter();
+  lpL.type = "lowpass";
+  lpL.frequency.value = 880;
+  lpL.Q.value = 0.45;
 
-  const dropTimer = setInterval(() => {
+  const gainL = ctx.createGain();
+  gainL.gain.value = 0.72;
+
+  srcL.connect(hpL);
+  hpL.connect(lpL);
+  lpL.connect(gainL);
+  gainL.connect(merger, 0, 0);
+
+  // Canal Derecho de cortina de lluvia (descorrelacionado para amplitud envolvente)
+  const srcR = ctx.createBufferSource();
+  srcR.buffer = rainBufR;
+  srcR.loop = true;
+
+  const hpR = ctx.createBiquadFilter();
+  hpR.type = "highpass";
+  hpR.frequency.value = 185;
+
+  const lpR = ctx.createBiquadFilter();
+  lpR.type = "lowpass";
+  lpR.frequency.value = 930;
+  lpR.Q.value = 0.45;
+
+  const gainR = ctx.createGain();
+  gainR.gain.value = 0.72;
+
+  srcR.connect(hpR);
+  hpR.connect(lpR);
+  lpR.connect(gainR);
+  gainR.connect(merger, 0, 1);
+
+  // Capa profunda cálida de lluvia constante sobre el tejado/ventana
+  const roofSrc = ctx.createBufferSource();
+  roofSrc.buffer = roofBuf;
+  roofSrc.loop = true;
+
+  const roofLp = ctx.createBiquadFilter();
+  roofLp.type = "lowpass";
+  roofLp.frequency.value = 155;
+
+  const roofGain = ctx.createGain();
+  roofGain.gain.value = 0.42;
+
+  roofSrc.connect(roofLp);
+  roofLp.connect(roofGain);
+  roofGain.connect(merger, 0, 0);
+  roofGain.connect(merger, 0, 1);
+
+  // Brisa muy lenta que hace respirar la intensidad de la lluvia de forma natural
+  const breezeLfo = ctx.createOscillator();
+  const breezeDepth = ctx.createGain();
+  breezeLfo.type = "sine";
+  breezeLfo.frequency.value = 0.065;
+  breezeDepth.gain.value = 135;
+  breezeLfo.connect(breezeDepth);
+  breezeDepth.connect(lpL.frequency);
+  breezeDepth.connect(lpR.frequency);
+
+  merger.connect(dest);
+
+  srcL.start();
+  srcR.start();
+  roofSrc.start();
+  breezeLfo.start();
+
+  activeAmbientNodes.push(
+    srcL, hpL, lpL, gainL,
+    srcR, hpR, lpR, gainR,
+    roofSrc, roofLp, roofGain,
+    breezeLfo, breezeDepth, merger
+  );
+
+  // Gotas individuales acústicas sobre cristal y hojas (impulsos filtrados, no pitidos)
+  const scheduleRainDrop = () => {
     if (activeSoundMode !== "lluvia") return;
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const g = ctx.createGain();
-    osc.type = "sine";
-    const baseFreq = 900 + Math.random() * 900;
-    osc.frequency.setValueAtTime(baseFreq, now);
-    osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.35, now + 0.055);
-    g.gain.setValueAtTime(0.0001, now);
-    g.gain.linearRampToValueAtTime(0.018 * Math.random(), now + 0.01);
-    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.065);
-    osc.connect(g);
-    g.connect(dest);
-    osc.start(now);
-    osc.stop(now + 0.07);
-  }, 380);
-  activeAmbientTimers.push(dropTimer);
+    const nextDelay = 65 + Math.random() * 240;
+    const tid = setTimeout(() => {
+      if (activeSoundMode !== "lluvia") return;
+      try {
+        const now = ctx.currentTime;
+        const burst = ctx.createBufferSource();
+        burst.buffer = dropImpulseBuf;
+
+        const bp = ctx.createBiquadFilter();
+        bp.type = "bandpass";
+        bp.frequency.value = 1350 + Math.random() * 2150;
+        bp.Q.value = 2.4 + Math.random() * 2.2;
+
+        const dropGain = ctx.createGain();
+        const peak = 0.025 + Math.random() * 0.055;
+        const dur = 0.012 + Math.random() * 0.022;
+        dropGain.gain.setValueAtTime(0.0001, now);
+        dropGain.gain.linearRampToValueAtTime(peak, now + 0.002);
+        dropGain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+        const panner = typeof ctx.createStereoPanner === "function" ? ctx.createStereoPanner() : null;
+        if (panner) {
+          panner.pan.value = (Math.random() * 2 - 1) * 0.82;
+        }
+
+        burst.connect(bp);
+        bp.connect(dropGain);
+        if (panner) {
+          dropGain.connect(panner);
+          panner.connect(dest);
+        } else {
+          dropGain.connect(dest);
+        }
+
+        burst.start(now, Math.random() * 0.7, dur + 0.01);
+      } catch (e) {}
+      scheduleRainDrop();
+    }, nextDelay);
+    activeAmbientTimers.push(tid);
+  };
+
+  scheduleRainDrop();
 }
 
+// ----------------------------------------------------------------------------
+// 2) HOGUERA ACOGEDORA (brasas graves + llama viva + chasquidos de madera)
+// ----------------------------------------------------------------------------
 function startHogueraSound(ctx, dest) {
-  const fireBuf = createNoiseBuffer(ctx, "brown", 4);
-  const src = ctx.createBufferSource();
-  src.buffer = fireBuf;
-  src.loop = true;
+  const hearthBuf = createNoiseBuffer(ctx, "brown", 5);
+  const flameBuf = createNoiseBuffer(ctx, "pink", 5);
+  const crackleBuf = createNoiseBuffer(ctx, "pink", 2);
 
-  const lp = ctx.createBiquadFilter();
-  lp.type = "lowpass";
-  lp.frequency.value = 190;
+  // Cuerpo grave y cálido del hogar
+  const hearthSrc = ctx.createBufferSource();
+  hearthSrc.buffer = hearthBuf;
+  hearthSrc.loop = true;
 
-  const fireGain = ctx.createGain();
-  fireGain.gain.value = 0.9;
+  const hearthLp = ctx.createBiquadFilter();
+  hearthLp.type = "lowpass";
+  hearthLp.frequency.value = 145;
 
-  const lfo = ctx.createOscillator();
-  const lfoGain = ctx.createGain();
-  lfo.frequency.value = 0.35;
-  lfoGain.gain.value = 0.18;
-  lfo.connect(lfoGain);
-  lfoGain.connect(fireGain.gain);
+  const hearthGain = ctx.createGain();
+  hearthGain.gain.value = 0.82;
 
-  src.connect(lp);
-  lp.connect(fireGain);
-  fireGain.connect(dest);
-  src.start();
-  lfo.start();
-  activeAmbientNodes.push(src, lp, fireGain, lfo, lfoGain);
+  // Murmullo medio de la llama bailando con dos LFO asíncronos
+  const flameSrc = ctx.createBufferSource();
+  flameSrc.buffer = flameBuf;
+  flameSrc.loop = true;
 
-  const crackleBuf = createNoiseBuffer(ctx, "pink", 1);
-  const crackleTimer = setInterval(() => {
-    if (activeSoundMode !== "hoguera" || Math.random() > 0.62) return;
-    const now = ctx.currentTime;
+  const flameBp = ctx.createBiquadFilter();
+  flameBp.type = "bandpass";
+  flameBp.frequency.value = 320;
+  flameBp.Q.value = 0.85;
+
+  const flameGain = ctx.createGain();
+  flameGain.gain.value = 0.44;
+
+  const lfo1 = ctx.createOscillator();
+  const lfo1Gain = ctx.createGain();
+  lfo1.type = "sine";
+  lfo1.frequency.value = 0.21;
+  lfo1Gain.gain.value = 0.14;
+  lfo1.connect(lfo1Gain);
+  lfo1Gain.connect(flameGain.gain);
+
+  const lfo2 = ctx.createOscillator();
+  const lfo2Gain = ctx.createGain();
+  lfo2.type = "triangle";
+  lfo2.frequency.value = 0.57;
+  lfo2Gain.gain.value = 0.09;
+  lfo2.connect(lfo2Gain);
+  lfo2Gain.connect(flameGain.gain);
+
+  hearthSrc.connect(hearthLp);
+  hearthLp.connect(hearthGain);
+  hearthGain.connect(dest);
+
+  flameSrc.connect(flameBp);
+  flameBp.connect(flameGain);
+  flameGain.connect(dest);
+
+  hearthSrc.start();
+  flameSrc.start();
+  lfo1.start();
+  lfo2.start();
+
+  activeAmbientNodes.push(
+    hearthSrc, hearthLp, hearthGain,
+    flameSrc, flameBp, flameGain,
+    lfo1, lfo1Gain, lfo2, lfo2Gain
+  );
+
+  // Chasquidos orgánicos de madera y brasas
+  const triggerSinglePop = (delayOffset = 0) => {
+    const now = ctx.currentTime + delayOffset;
+    const isDeepThump = Math.random() < 0.22;
+
     const burst = ctx.createBufferSource();
     burst.buffer = crackleBuf;
 
     const bp = ctx.createBiquadFilter();
     bp.type = "bandpass";
-    bp.frequency.value = 1600 + Math.random() * 2200;
-    bp.Q.value = 3.5;
+    if (isDeepThump) {
+      bp.frequency.value = 240 + Math.random() * 220;
+      bp.Q.value = 2.0;
+    } else {
+      bp.frequency.value = 1850 + Math.random() * 2700;
+      bp.Q.value = 3.2 + Math.random() * 2.8;
+    }
 
     const g = ctx.createGain();
-    const peak = 0.12 + Math.random() * 0.22;
+    const peak = isDeepThump ? 0.18 + Math.random() * 0.14 : 0.11 + Math.random() * 0.22;
+    const dur = isDeepThump ? 0.045 + Math.random() * 0.03 : 0.016 + Math.random() * 0.025;
+
     g.gain.setValueAtTime(0.0001, now);
-    g.gain.linearRampToValueAtTime(peak, now + 0.004);
-    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.035 + Math.random() * 0.04);
+    g.gain.linearRampToValueAtTime(peak, now + 0.0025);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+    const panner = typeof ctx.createStereoPanner === "function" ? ctx.createStereoPanner() : null;
+    if (panner) {
+      panner.pan.value = (Math.random() * 2 - 1) * 0.42;
+    }
 
     burst.connect(bp);
     bp.connect(g);
-    g.connect(dest);
-    burst.start(now, Math.random() * 0.7, 0.09);
-  }, 240);
-  activeAmbientTimers.push(crackleTimer);
+    if (panner) {
+      g.connect(panner);
+      panner.connect(dest);
+    } else {
+      g.connect(dest);
+    }
+
+    burst.start(now, Math.random() * 1.4, dur + 0.015);
+  };
+
+  const scheduleCrackle = () => {
+    if (activeSoundMode !== "hoguera") return;
+    const nextDelay = 85 + Math.random() * 340;
+    const tid = setTimeout(() => {
+      if (activeSoundMode !== "hoguera") return;
+      try {
+        triggerSinglePop(0);
+        if (Math.random() < 0.34) {
+          triggerSinglePop(0.035 + Math.random() * 0.06);
+        }
+      } catch (e) {}
+      scheduleCrackle();
+    }, nextDelay);
+    activeAmbientTimers.push(tid);
+  };
+
+  scheduleCrackle();
 }
 
+// ----------------------------------------------------------------------------
+// 3) ONDAS ALFA (10 Hz) CÁLIDAS Y PROFUNDAS (colchón aterciopelado + pad armónico)
+// ----------------------------------------------------------------------------
 function startOndasAlfaSound(ctx, dest) {
+  // Colchón suave de ruido rosa filtrado para envolver sin sonar clínico ni metálico
+  const velvetBuf = createNoiseBuffer(ctx, "pink", 6);
+  const velvetSrc = ctx.createBufferSource();
+  velvetSrc.buffer = velvetBuf;
+  velvetSrc.loop = true;
+
+  const velvetLp = ctx.createBiquadFilter();
+  velvetLp.type = "lowpass";
+  velvetLp.frequency.value = 250;
+
+  const velvetGain = ctx.createGain();
+  velvetGain.gain.value = 0.28;
+
+  velvetSrc.connect(velvetLp);
+  velvetLp.connect(velvetGain);
+  velvetGain.connect(dest);
+  velvetSrc.start();
+
+  // Bus cálido del acorde ambiental con modulación alfa exacta a 10 Hz
+  const padBus = ctx.createGain();
+  padBus.gain.value = 0.24;
+
+  const padFilter = ctx.createBiquadFilter();
+  padFilter.type = "lowpass";
+  padFilter.frequency.value = 350;
+  padFilter.Q.value = 0.65;
+
+  // Pulso isocrónico suave a 10.0 Hz (funciona tanto con altavoces del iPad como con auriculares)
+  const alphaPulseOsc = ctx.createOscillator();
+  const alphaPulseDepth = ctx.createGain();
+  alphaPulseOsc.type = "sine";
+  alphaPulseOsc.frequency.value = 10.0;
+  alphaPulseDepth.gain.value = 0.045;
+  alphaPulseOsc.connect(alphaPulseDepth);
+  alphaPulseDepth.connect(padBus.gain);
+
+  // Acorde cálido Fmaj9/C grave (C3, G3, B3, D4) con ondas triangulares suaves
+  const padFreqs = [130.81, 196.00, 246.94, 293.66];
+  const padOscs = padFreqs.map((freq, idx) => {
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = idx === 0 ? "sine" : "triangle";
+    osc.frequency.value = freq;
+    osc.detune.value = (idx - 1.5) * 3.5;
+    g.gain.value = idx === 0 ? 0.42 : 0.22;
+    osc.connect(g);
+    g.connect(padFilter);
+    osc.start();
+    return osc;
+  });
+
+  padFilter.connect(padBus);
+  padBus.connect(dest);
+
+  // Capa binaural grave sutil (136.1 Hz Izquierda / 146.1 Hz Derecha -> diferencia exacta 10 Hz)
   const merger = ctx.createChannelMerger(2);
+  const binL = ctx.createOscillator();
+  const binR = ctx.createOscillator();
+  binL.type = "sine";
+  binR.type = "sine";
+  binL.frequency.value = 136.1;
+  binR.frequency.value = 146.1;
 
-  const oscL = ctx.createOscillator();
-  const oscR = ctx.createOscillator();
-  oscL.type = "sine";
-  oscR.type = "sine";
-  oscL.frequency.value = 200;
-  oscR.frequency.value = 210;
+  const binGainL = ctx.createGain();
+  const binGainR = ctx.createGain();
+  binGainL.gain.value = 0.095;
+  binGainR.gain.value = 0.095;
 
-  const harmL = ctx.createOscillator();
-  const harmR = ctx.createOscillator();
-  harmL.type = "sine";
-  harmR.type = "sine";
-  harmL.frequency.value = 400;
-  harmR.frequency.value = 410;
-
-  const baseGainL = ctx.createGain();
-  const baseGainR = ctx.createGain();
-  baseGainL.gain.value = 0.24;
-  baseGainR.gain.value = 0.24;
-
-  const harmGainL = ctx.createGain();
-  const harmGainR = ctx.createGain();
-  harmGainL.gain.value = 0.055;
-  harmGainR.gain.value = 0.055;
-
-  const breath = ctx.createOscillator();
-  const breathDepth = ctx.createGain();
-  breath.frequency.value = 0.12;
-  breathDepth.gain.value = 0.03;
-  breath.connect(breathDepth);
-  breathDepth.connect(harmGainL.gain);
-  breathDepth.connect(harmGainR.gain);
-
-  oscL.connect(baseGainL);
-  oscR.connect(baseGainR);
-  harmL.connect(harmGainL);
-  harmR.connect(harmGainR);
-
-  baseGainL.connect(merger, 0, 0);
-  harmGainL.connect(merger, 0, 0);
-  baseGainR.connect(merger, 0, 1);
-  harmGainR.connect(merger, 0, 1);
-
+  binL.connect(binGainL);
+  binR.connect(binGainR);
+  binGainL.connect(merger, 0, 0);
+  binGainR.connect(merger, 0, 1);
   merger.connect(dest);
 
-  oscL.start();
-  oscR.start();
-  harmL.start();
-  harmR.start();
-  breath.start();
+  binL.start();
+  binR.start();
+  alphaPulseOsc.start();
 
   activeAmbientNodes.push(
-    oscL, oscR, harmL, harmR, breath,
-    baseGainL, baseGainR, harmGainL, harmGainR,
-    breathDepth, merger
+    velvetSrc, velvetLp, velvetGain,
+    ...padOscs, padFilter, padBus,
+    alphaPulseOsc, alphaPulseDepth,
+    binL, binR, binGainL, binGainR, merger
   );
 }
 
@@ -1137,6 +1436,11 @@ function setAmbientMode(newMode) {
   activateBackgroundAudioBridge();
 
   const targetMode = activeSoundMode === newMode ? null : newMode;
+
+  if (targetMode && isAllMuted) {
+    setAllMuted(false, false);
+  }
+
   activeSoundMode = targetMode;
 
   document.body.classList.remove("mode-lluvia", "mode-hoguera", "mode-alfa");
@@ -1151,7 +1455,6 @@ function setAmbientMode(newMode) {
   stopAmbientSoundNodes();
   updateMediaSessionMetadata();
 
-  const p = getPersonaData();
   if (!targetMode) {
     escriureDialeg(() => getPersonaData().soOff);
     return;
@@ -1163,7 +1466,7 @@ function setAmbientMode(newMode) {
       const now = ctx.currentTime;
       ambientBusGain.gain.cancelScheduledValues(now);
       ambientBusGain.gain.setValueAtTime(0.0001, now);
-      ambientBusGain.gain.linearRampToValueAtTime(1.0, now + 0.55);
+      ambientBusGain.gain.linearRampToValueAtTime(1.0, now + 0.65);
 
       if (targetMode === "lluvia") {
         startLluviaSound(ctx, ambientBusGain);
@@ -1185,41 +1488,108 @@ function setAmbientMode(newMode) {
 }
 
 // ============================================================================
-// CAPA OPCIONAL DE MÚSICA SUAVE DE ESTUDIO
+// CAPA OPCIONAL DE MÚSICA SUAVE DE ESTUDIO (Felt Piano & Cozy Lo-Fi)
 // ============================================================================
-const COZY_CHORDS = [
-  [174.61, 220.00, 261.63, 329.63],
-  [164.81, 196.00, 246.94, 293.66],
-  [146.83, 174.61, 220.00, 261.63],
-  [130.81, 196.00, 246.94, 329.63]
+const COZY_PROGRESSION = [
+  { chord: [174.61, 220.00, 261.63, 329.63, 392.00], melody: [659.25, 587.33, 523.25] }, // Fmaj9
+  { chord: [164.81, 196.00, 246.94, 293.66, 392.00], melody: [587.33, 493.88, 392.00] }, // Em7
+  { chord: [146.83, 174.61, 220.00, 261.63, 329.63], melody: [523.25, 587.33, 659.25] }, // Dm9
+  { chord: [130.81, 196.00, 246.94, 293.66, 329.63], melody: [587.33, 523.25, 493.88] }, // Cmaj9
+  { chord: [110.00, 196.00, 246.94, 261.63, 329.63], melody: [659.25, 783.99, 659.25] }, // Am9
+  { chord: [146.83, 220.00, 261.63, 329.63, 349.23], melody: [587.33, 523.25, 440.00] }, // Dm9
+  { chord: [196.00, 246.94, 293.66, 349.23, 440.00], melody: [523.25, 587.33, 659.25] }, // G13sus4
+  { chord: [130.81, 196.00, 246.94, 329.63, 392.00], melody: [523.25, 392.00, 523.25] }  // Cmaj9
 ];
 
+function triggerFeltPianoNote(ctx, dest, freq, startTime, duration, peakGain, panPos = 0) {
+  const fundOsc = ctx.createOscillator();
+  const tineOsc = ctx.createOscillator();
+  const fundGain = ctx.createGain();
+  const tineGain = ctx.createGain();
+
+  fundOsc.type = "sine";
+  fundOsc.frequency.setValueAtTime(freq, startTime);
+
+  // Armónico dulce de martillo/tine que decae rápido como un piano con sordina
+  tineOsc.type = "triangle";
+  tineOsc.frequency.setValueAtTime(freq * 2, startTime);
+
+  fundGain.gain.setValueAtTime(0.0001, startTime);
+  fundGain.gain.linearRampToValueAtTime(peakGain, startTime + 0.045);
+  fundGain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+
+  tineGain.gain.setValueAtTime(0.0001, startTime);
+  tineGain.gain.linearRampToValueAtTime(peakGain * 0.24, startTime + 0.015);
+  tineGain.gain.exponentialRampToValueAtTime(0.0001, startTime + Math.min(0.65, duration * 0.35));
+
+  const panner = typeof ctx.createStereoPanner === "function" ? ctx.createStereoPanner() : null;
+  if (panner) {
+    panner.pan.setValueAtTime(panPos, startTime);
+  }
+
+  fundOsc.connect(fundGain);
+  tineOsc.connect(tineGain);
+
+  if (panner) {
+    fundGain.connect(panner);
+    tineGain.connect(panner);
+    panner.connect(dest);
+  } else {
+    fundGain.connect(dest);
+    tineGain.connect(dest);
+  }
+
+  fundOsc.start(startTime);
+  tineOsc.start(startTime);
+  fundOsc.stop(startTime + duration + 0.06);
+  tineOsc.stop(startTime + duration + 0.06);
+}
+
 function playCozyChordStep(ctx) {
-  if (!isMusicEnabled || !musicBusGain) return;
-  const chord = COZY_CHORDS[musicChordIndex % COZY_CHORDS.length];
+  if (!isMusicEnabled || !musicBusGain || isAllMuted) return;
+  const stepData = COZY_PROGRESSION[musicChordIndex % COZY_PROGRESSION.length];
   musicChordIndex++;
 
   const now = ctx.currentTime;
   const lp = ctx.createBiquadFilter();
   lp.type = "lowpass";
-  lp.frequency.value = 680;
+  lp.frequency.value = 780;
+  lp.Q.value = 0.55;
+
+  // Eco estéreo suave que da sensación de habitación acogedora
+  const delayL = ctx.createDelay(1.0);
+  const delayR = ctx.createDelay(1.0);
+  delayL.delayTime.value = 0.36;
+  delayR.delayTime.value = 0.52;
+
+  const wetGain = ctx.createGain();
+  wetGain.gain.value = 0.22;
+
+  const echoMerger = ctx.createChannelMerger(2);
+  delayL.connect(echoMerger, 0, 0);
+  delayR.connect(echoMerger, 0, 1);
+  echoMerger.connect(wetGain);
+  wetGain.connect(musicBusGain);
+
   lp.connect(musicBusGain);
+  lp.connect(delayL);
+  lp.connect(delayR);
 
-  chord.forEach((freq, idx) => {
-    const osc = ctx.createOscillator();
-    const noteGain = ctx.createGain();
-    osc.type = idx === 0 ? "sine" : "triangle";
-    osc.frequency.setValueAtTime(freq, now + idx * 0.08);
+  // Acorde arpegiado suavemente
+  stepData.chord.forEach((freq, idx) => {
+    const tOffset = idx * 0.075 + (Math.random() * 0.015);
+    const peak = idx === 0 ? 0.062 : 0.036;
+    const pan = (idx / Math.max(1, stepData.chord.length - 1) - 0.5) * 0.45;
+    triggerFeltPianoNote(ctx, lp, freq, now + tOffset, 4.35, peak, pan);
+  });
 
-    const peak = idx === 0 ? 0.055 : 0.032;
-    noteGain.gain.setValueAtTime(0.0001, now + idx * 0.08);
-    noteGain.gain.linearRampToValueAtTime(peak, now + idx * 0.08 + 0.9);
-    noteGain.gain.exponentialRampToValueAtTime(0.0001, now + 4.3);
-
-    osc.connect(noteGain);
-    noteGain.connect(lp);
-    osc.start(now + idx * 0.08);
-    osc.stop(now + 4.4);
+  // Pequeña melodía delicada en el registro agudo
+  stepData.melody.forEach((mFreq, mIdx) => {
+    if (mIdx === 2 && Math.random() < 0.32) return;
+    const mTime = now + 1.15 + mIdx * 1.05 + (Math.random() * 0.06);
+    const mPeak = 0.024 + Math.random() * 0.008;
+    const mPan = (Math.random() * 2 - 1) * 0.35;
+    triggerFeltPianoNote(ctx, lp, mFreq, mTime, 1.85, mPeak, mPan);
   });
 }
 
@@ -1227,7 +1597,12 @@ function toggleCozyMusic() {
   const ctx = ensureAudioGraph();
   activateBackgroundAudioBridge();
 
-  isMusicEnabled = !isMusicEnabled;
+  const nextMusicState = !isMusicEnabled;
+  if (nextMusicState && isAllMuted) {
+    setAllMuted(false, false);
+  }
+
+  isMusicEnabled = nextMusicState;
   btnMusicToggle.classList.toggle("active", isMusicEnabled);
 
   if (musicIntervalId) {
@@ -1237,13 +1612,13 @@ function toggleCozyMusic() {
 
   updateMediaSessionMetadata();
 
-  const p = getPersonaData();
   if (!isMusicEnabled) {
     if (ctx && musicBusGain) {
       const now = ctx.currentTime;
       musicBusGain.gain.cancelScheduledValues(now);
       musicBusGain.gain.setTargetAtTime(0.0001, now, 0.25);
     }
+    stopCozyMusicNodes();
     escriureDialeg(() => getPersonaData().musicaOff);
     return;
   }
@@ -1254,13 +1629,13 @@ function toggleCozyMusic() {
       const now = ctx.currentTime;
       musicBusGain.gain.cancelScheduledValues(now);
       musicBusGain.gain.setValueAtTime(0.0001, now);
-      musicBusGain.gain.linearRampToValueAtTime(0.85, now + 0.6);
+      musicBusGain.gain.linearRampToValueAtTime(0.9, now + 0.55);
       playCozyChordStep(ctx);
       musicIntervalId = setInterval(() => {
         if (isMusicEnabled && ctx.state === "running") {
           playCozyChordStep(ctx);
         }
-      }, 4500);
+      }, 4600);
     };
 
     if (ctx.state === "running") {
@@ -1275,11 +1650,33 @@ function toggleCozyMusic() {
 
 volumeSlider.addEventListener("input", () => {
   const v = getSliderVolume();
-  volIcon.textContent = v === 0 ? "🔇" : v < 0.4 ? "🔉" : "🔊";
+  if (v > 0 && isAllMuted) {
+    isAllMuted = false;
+    localStorage.setItem(MUTE_ALL_KEY, "false");
+  }
+  updateMuteAllUI();
   if (audioCtx && masterBusGain) {
-    masterBusGain.gain.setTargetAtTime(v, audioCtx.currentTime, 0.05);
+    masterBusGain.gain.setTargetAtTime(getEffectiveMasterGain(), audioCtx.currentTime, 0.05);
   }
 });
+
+if (btnMuteAll) {
+  btnMuteAll.addEventListener("click", () => {
+    setAllMuted(!isAllMuted, true);
+  });
+}
+
+if (volIcon) {
+  volIcon.addEventListener("click", () => {
+    setAllMuted(!isAllMuted, true);
+  });
+  volIcon.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      setAllMuted(!isAllMuted, true);
+    }
+  });
+}
 
 // ============================================================================
 // PERSONALIDADES Y DIÁLOGOS BILINGÜES (Canela & Bella en Català y Castellano)
@@ -1317,7 +1714,9 @@ const PERSONATGES = {
       },
       soOff: "☀️ So ambient apagat. Tornem a la llum natural del dia!",
       musicaOn: "🎵 Música suau d'estudi activada. Seguirà sonant encara que bloquegis la pantalla de l'iPad.",
-      musicaOff: "🎵 Música suau pausada."
+      musicaOff: "🎵 Música suau pausada.",
+      muteAllOnMsg: "🔇 Tot en silenci: he aturat el so ambient, la música i també els avisos sonors.",
+      muteAllOffMsg: "🔊 So reactivat! Ja tornes a tenir els avisos i l'àudio disponibles."
     },
     es: {
       salutacioCanvi: "¡Hola! Ya tengo los apuntes listos y tu taza calentita. ¡Cuando quieras empezamos! 🍵",
@@ -1348,7 +1747,9 @@ const PERSONATGES = {
       },
       soOff: "☀️ Sonido ambiente apagado. ¡Volvemos a la luz natural del día!",
       musicaOn: "🎵 Música suave activada. Seguirá sonando aunque bloquees la pantalla del iPad.",
-      musicaOff: "🎵 Música suave pausada."
+      musicaOff: "🎵 Música suave pausada.",
+      muteAllOnMsg: "🔇 Todo en silencio: he parado el sonido ambiente, la música y también los avisos sonoros.",
+      muteAllOffMsg: "🔊 ¡Sonido reactivado! Ya vuelves a tener los avisos y el audio disponibles."
     }
   },
   bella: {
@@ -1383,7 +1784,9 @@ const PERSONATGES = {
       },
       soOff: "☀️ So apagat! Quin solet més agradable entra per la finestra. 🐾",
       musicaOn: "🎵 Música acollidora encesa! Seguirà sonant encara que bloquegis la pantalla de l'iPad. 🐶🎶",
-      musicaOff: "🎵 Música pausada! Segueixo aquí amb tu."
+      musicaOff: "🎵 Música pausada! Segueixo aquí amb tu.",
+      muteAllOnMsg: "🔇 Bup! Tot en silenci absolut: ni ambient, ni música ni campanetes d'avís fins que ho reactivis. 🐾",
+      muteAllOffMsg: "🔊 Bup, bup! So reactivat! Les campanetes i la música tornen a estar a punt. 🐾"
     },
     es: {
       salutacioCanvi: "¡Guau, guau! Soy Bella 🐾 Ya tengo mis patitas encima de la libreta. ¡Estudiemos juntas! 💖",
@@ -1414,7 +1817,9 @@ const PERSONATGES = {
       },
       soOff: "☀️ ¡Sonido apagado! Qué solecito más agradable entra por la ventana. 🐾",
       musicaOn: "🎵 ¡Música acogedora encendida! Seguirá sonando aunque bloquees la pantalla del iPad. 🐶🎶",
-      musicaOff: "🎵 ¡Música pausada! Sigo aquí contigo."
+      musicaOff: "🎵 ¡Música pausada! Sigo aquí contigo.",
+      muteAllOnMsg: "🔇 ¡Guau! Todo en silencio absoluto: ni ambiente, ni música ni campanitas de aviso hasta que lo reactives. 🐾",
+      muteAllOffMsg: "🔊 ¡Guau, guau! ¡Sonido reactivado! Las campanitas y la música vuelven a estar listas. 🐾"
     }
   }
 };
@@ -1424,6 +1829,7 @@ if (!PERSONATGES[personatgeActual]) personatgeActual = "canela";
 let fraseIdx = 0;
 
 function playCozyChime(type = "start") {
+  if (isAllMuted || getSliderVolume() <= 0) return;
   try {
     const ctx = ensureAudioGraph();
     if (!ctx) return;
@@ -1436,7 +1842,7 @@ function playCozyChime(type = "start") {
         ? [587.33, 880.0]
         : [440.0, 392.0];
 
-    const chimeDest = finalOutputMixer || ctx.destination;
+    const chimeDest = masterBusGain || finalOutputMixer || ctx.destination;
 
     notes.forEach((freq, i) => {
       const osc = ctx.createOscillator();
@@ -1444,7 +1850,7 @@ function playCozyChime(type = "start") {
       osc.type = "sine";
       osc.frequency.setValueAtTime(freq, ctx.currentTime + i * 0.1);
       gain.gain.setValueAtTime(0.001, ctx.currentTime + i * 0.1);
-      gain.gain.exponentialRampToValueAtTime(0.08, ctx.currentTime + i * 0.1 + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.14, ctx.currentTime + i * 0.1 + 0.03);
       gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + i * 0.1 + 0.34);
       osc.connect(gain);
       gain.connect(chimeDest);
@@ -1550,6 +1956,7 @@ function aplicarIdioma(nouLang, ambSaludo = false) {
   btnSoundAlfa.title = tr.soundAlfaTip;
   btnMusicToggle.textContent = tr.music;
   btnMusicToggle.title = tr.musicTip;
+  updateMuteAllUI();
   pillVolume.title = tr.volumeTip;
 
   canelaClick.title = tr.charHoverTip;
