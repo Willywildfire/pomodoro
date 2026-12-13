@@ -173,7 +173,10 @@ const I18N = {
     calSentToPomoMsg: (name) => `📅 Afegit "${name}" als teus blocs d'estudi d'avui! A per totes! ✨`,
     calBackupOk: "💾 Còpia de seguretat del calendari descarregada!",
     calRestoreOk: "✅ Còpia del calendari restaurada correctament!",
-    calRestoreErr: "⚠️ Aquest arxiu no sembla una còpia vàlida del calendari."
+    calRestoreErr: "⚠️ Aquest arxiu no sembla una còpia vàlida del calendari.",
+    timerResumedRunning: (num, name, timeStr) => `⏳ Hem continuat el rellotge on el vas deixar: Bloc ${num} · ${name} (${timeStr} restants).`,
+    timerRestoredPaused: (num, name, timeStr) => `⏳ Hem recuperat el teu progrés al Bloc ${num} · ${name} (${timeStr} restants). Prem Iniciar per continuar!`,
+    timerFinishedWhileClosed: (name) => `🔔 Mentre l'app estava tancada s'ha completat "${name}"! Quan vulguis seguim. ✨`
   },
   es: {
     hoyLabel: "Hoy:",
@@ -269,7 +272,10 @@ const I18N = {
     calSentToPomoMsg: (name) => `📅 ¡Añadido "${name}" a tus bloques de estudio de hoy! ¡A por todas! ✨`,
     calBackupOk: "💾 ¡Copia de seguridad del calendario descargada!",
     calRestoreOk: "✅ ¡Copia del calendario restaurada correctamente!",
-    calRestoreErr: "⚠️ Este archivo no parece una copia válida del calendario."
+    calRestoreErr: "⚠️ Este archivo no parece una copia válida del calendario.",
+    timerResumedRunning: (num, name, timeStr) => `⏳ Hemos continuado el reloj donde lo dejaste: Bloque ${num} · ${name} (${timeStr} restantes).`,
+    timerRestoredPaused: (num, name, timeStr) => `⏳ Hemos recuperado tu progreso en el Bloque ${num} · ${name} (${timeStr} restantes). ¡Pulsa Iniciar para continuar!`,
+    timerFinishedWhileClosed: (name) => `🔔 ¡Mientras la app estaba cerrada se completó "${name}"! Cuando quieras seguimos. ✨`
   }
 };
 
@@ -371,6 +377,173 @@ let titleFlashPrefix = "";
 
 const todayKey = "pomodoro_cozy_" + new Date().toISOString().slice(0, 10);
 let minutsEstudiatsAvui = Number(localStorage.getItem(todayKey) || 0);
+
+const TIMER_STATE_KEY = "pomodoro_cozy_timer_state_v1";
+let lastTimerPersistMs = 0;
+let restoredDialogueResolver = null;
+
+function formatSecondsCompact(secVal) {
+  const totalSec = Math.max(0, Math.floor(secVal));
+  const mins = Math.floor(totalSec / 60);
+  const secs = totalSec % 60;
+  if (mins >= 60) {
+    const h = Math.floor(mins / 60);
+    const remM = String(mins % 60).padStart(2, "0");
+    const remS = String(secs).padStart(2, "0");
+    return `${h}:${remM}:${remS}`;
+  }
+  return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+}
+
+function saveTimerState() {
+  try {
+    const blk = getCurrentBlock();
+    const currentRemaining =
+      isRunning && endTimestamp
+        ? Math.max(0, Math.ceil((endTimestamp - Date.now()) / 1000))
+        : Math.max(0, Math.floor(segonsRestants));
+    const payload = {
+      activeBlockIndex,
+      activeBlockId: blk ? blk.id : null,
+      modo,
+      segonsTotals,
+      segonsRestants: currentRemaining,
+      isRunning: Boolean(isRunning && endTimestamp),
+      endTimestamp: isRunning && endTimestamp ? endTimestamp : null,
+      savedAt: Date.now()
+    };
+    localStorage.setItem(TIMER_STATE_KEY, JSON.stringify(payload));
+    lastTimerPersistMs = Date.now();
+  } catch (e) {}
+}
+
+function syncModeTabsVisual() {
+  tabEstudio.classList.toggle("active", modo === "estudio");
+  tabDescanso.classList.toggle("active", modo === "descanso");
+  tabDescanso.classList.toggle("descanso-active", modo === "descanso");
+  progressFill.classList.toggle("descanso", modo === "descanso");
+}
+
+function restoreTimerState() {
+  try {
+    const raw = localStorage.getItem(TIMER_STATE_KEY);
+    if (!raw) return;
+    const saved = JSON.parse(raw);
+    if (!saved || typeof saved !== "object") return;
+
+    // 1. Restaurar bloque activo (por id si existe, o por índice)
+    if (saved.activeBlockId != null) {
+      const foundIdx = blocksQueue.findIndex((b) => b.id === saved.activeBlockId);
+      if (foundIdx !== -1) {
+        activeBlockIndex = foundIdx;
+      } else if (typeof saved.activeBlockIndex === "number" && saved.activeBlockIndex >= 0 && saved.activeBlockIndex < blocksQueue.length) {
+        activeBlockIndex = saved.activeBlockIndex;
+      }
+    } else if (typeof saved.activeBlockIndex === "number" && saved.activeBlockIndex >= 0 && saved.activeBlockIndex < blocksQueue.length) {
+      activeBlockIndex = saved.activeBlockIndex;
+    }
+
+    const blk = getCurrentBlock();
+    modo = saved.modo === "descanso" ? "descanso" : "estudio";
+    const defaultTotals = (modo === "estudio" ? blk.studyMin : blk.breakMin) * 60;
+    segonsTotals = typeof saved.segonsTotals === "number" && saved.segonsTotals > 0 ? saved.segonsTotals : defaultTotals;
+    segonsRestants =
+      typeof saved.segonsRestants === "number" && saved.segonsRestants >= 0
+        ? Math.min(segonsTotals, saved.segonsRestants)
+        : segonsTotals;
+
+    // 2. Si el temporizador estaba en marcha cuando se cerró la app
+    if (saved.isRunning && typeof saved.endTimestamp === "number") {
+      let targetEnd = saved.endTimestamp;
+      let remainingMs = targetEnd - Date.now();
+      let finishedBlockName = null;
+      let safetySteps = 0;
+
+      while (remainingMs <= 0 && safetySteps < 50) {
+        safetySteps++;
+        const stepBlk = getCurrentBlock();
+        if (modo === "estudio") {
+          minutsEstudiatsAvui += stepBlk.studyMin;
+          localStorage.setItem(todayKey, String(minutsEstudiatsAvui));
+          stepBlk.done = true;
+          saveBlocksQueue();
+          finishedBlockName = stepBlk.name;
+
+          modo = "descanso";
+          segonsTotals = stepBlk.breakMin * 60;
+          segonsRestants = segonsTotals;
+
+          if (!autoContinue) {
+            targetEnd = null;
+            break;
+          }
+          targetEnd += segonsTotals * 1000;
+          remainingMs = targetEnd - Date.now();
+        } else {
+          const nextPending = blocksQueue.findIndex((b, idx) => idx > activeBlockIndex && !b.done);
+          const firstPending = blocksQueue.findIndex((b) => !b.done);
+          const nextIdx = nextPending !== -1 ? nextPending : firstPending;
+
+          if (nextIdx === -1) {
+            modo = "estudio";
+            const lastBlk = getCurrentBlock();
+            segonsTotals = lastBlk.studyMin * 60;
+            segonsRestants = segonsTotals;
+            targetEnd = null;
+            break;
+          }
+
+          activeBlockIndex = nextIdx;
+          saveBlocksQueue();
+          const nextBlk = getCurrentBlock();
+          modo = "estudio";
+          segonsTotals = nextBlk.studyMin * 60;
+          segonsRestants = segonsTotals;
+
+          if (!autoContinue) {
+            targetEnd = null;
+            break;
+          }
+          targetEnd += segonsTotals * 1000;
+          remainingMs = targetEnd - Date.now();
+        }
+      }
+
+      if (targetEnd && targetEnd > Date.now()) {
+        isRunning = true;
+        endTimestamp = targetEnd;
+        segonsRestants = Math.ceil((endTimestamp - Date.now()) / 1000);
+        if (tickIntervalId) clearInterval(tickIntervalId);
+        tickIntervalId = setInterval(syncTimerWithClock, 250);
+
+        const snapNum = activeBlockIndex + 1;
+        const snapName = getCurrentBlock().name;
+        const snapTime = formatSecondsCompact(segonsRestants);
+        restoredDialogueResolver = () => t().timerResumedRunning(snapNum, snapName, snapTime);
+      } else {
+        isRunning = false;
+        endTimestamp = null;
+        if (finishedBlockName) {
+          const snapDoneName = finishedBlockName;
+          restoredDialogueResolver = () => t().timerFinishedWhileClosed(snapDoneName);
+        }
+      }
+    } else {
+      // 3. Estaba pausado cuando se cerró la app: conservar el segundo exacto
+      isRunning = false;
+      endTimestamp = null;
+      if (segonsRestants > 0 && segonsRestants < segonsTotals) {
+        const snapNum = activeBlockIndex + 1;
+        const snapName = blk.name;
+        const snapTime = formatSecondsCompact(segonsRestants);
+        restoredDialogueResolver = () => t().timerRestoredPaused(snapNum, snapName, snapTime);
+      }
+    }
+
+    syncModeTabsVisual();
+    saveTimerState();
+  } catch (e) {}
+}
 
 // ============================================================================
 // MOTOR DE AUDIO CON PUENTE HTML5 MEDIASTREAM PARA IPAD CON PANTALLA BLOQUEADA
@@ -1493,7 +1666,7 @@ function actualitzarPantalla() {
 // ============================================================================
 // CONTROL DEL TEMPORIZADOR (EXACTO EN SEGUNDO PLANO Y CONTINUO)
 // ============================================================================
-function aturarTemporitzador() {
+function aturarTemporitzador(persist = true) {
   isRunning = false;
   endTimestamp = null;
   if (tickIntervalId) {
@@ -1502,6 +1675,7 @@ function aturarTemporitzador() {
   }
   btnIniciar.textContent = t().iniciar;
   updateMediaSessionMetadata();
+  if (persist) saveTimerState();
 }
 
 function arrancarIntervalReloj(carryOverMs = 0) {
@@ -1511,6 +1685,7 @@ function arrancarIntervalReloj(carryOverMs = 0) {
   endTimestamp = Date.now() + durationMs;
   btnIniciar.textContent = t().pausar;
   updateMediaSessionMetadata();
+  saveTimerState();
 
   if (tickIntervalId) clearInterval(tickIntervalId);
   tickIntervalId = setInterval(syncTimerWithClock, 250);
@@ -1524,6 +1699,9 @@ function syncTimerWithClock() {
     if (nextSec !== segonsRestants) {
       segonsRestants = nextSec;
       actualitzarPantalla();
+      if (Date.now() - lastTimerPersistMs >= 5000) {
+        saveTimerState();
+      }
     }
   } else {
     const overflowMs = Math.abs(remainingMs);
@@ -1534,7 +1712,9 @@ function syncTimerWithClock() {
 }
 
 document.addEventListener("visibilitychange", () => {
-  if (!document.hidden) {
+  if (document.hidden) {
+    saveTimerState();
+  } else {
     if (isRunning) syncTimerWithClock();
     if (audioCtx && (activeSoundMode || isMusicEnabled || isRunning)) {
       if (audioCtx.state !== "running") {
@@ -1556,6 +1736,10 @@ window.addEventListener("focus", () => {
 
 window.addEventListener("pageshow", () => {
   if (isRunning) syncTimerWithClock();
+});
+
+window.addEventListener("pagehide", () => {
+  saveTimerState();
 });
 
 function canviarModo(nouModo, completat = false, carryOverMs = 0) {
@@ -1600,6 +1784,7 @@ function canviarModo(nouModo, completat = false, carryOverMs = 0) {
 
   actualitzarBloqueUI();
   actualitzarPantalla();
+  saveTimerState();
 
   if (completat) {
     if (sessionFinishedAll) {
@@ -1674,6 +1859,7 @@ function seleccionarBloque(index) {
 
   actualitzarBloqueUI();
   actualitzarPantalla();
+  saveTimerState();
   const n6 = activeBlockIndex + 1, m6 = blk.name, s6 = blk.studyMin;
   escriureDialeg(() => getPersonaData().llestEstudi(n6, m6, s6));
 }
@@ -1704,6 +1890,7 @@ function eliminarBloque(index) {
     actualitzarPantalla();
   }
   actualitzarBloqueUI();
+  saveTimerState();
 }
 
 // ============================================================================
@@ -2382,8 +2569,12 @@ window.addEventListener("storage", (e) => {
 // ============================================================================
 // INICIALIZACIÓN GLOBAL DE LA APLICACIÓN
 // ============================================================================
+restoreTimerState();
 actualitzarTempsAvui();
 aplicarIdioma(currentLang, false);
 seleccionarPersonatge(personatgeActual, false);
+if (typeof restoredDialogueResolver === "function") {
+  escriureDialeg(restoredDialogueResolver, false);
+}
 updateTodayCalendarBadge();
 syncCalendarCharacterTheme();
