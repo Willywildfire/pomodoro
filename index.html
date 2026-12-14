@@ -17,8 +17,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=17" />
-  <link rel="stylesheet" href="canela-esquerra.css?v=17" />
+  <link rel="stylesheet" href="styles.css?v=18" />
+  <link rel="stylesheet" href="canela-esquerra.css?v=18" />
 </head>
 <body>
   <!-- Puente nativo HTML5 Audio para mantener el sonido activo con pantalla bloqueada o en segundo plano en iPad -->
@@ -503,6 +503,10 @@
           <h2 id="cal-modal-title" class="cal-modal-title">📅 <span id="cal-title-text">Calendari i Agenda</span></h2>
           <span id="cal-storage-pill" class="cal-storage-pill" title="Les dades es guarden automàticament a la memòria del dispositiu">💾 <span id="cal-storage-text">Guardat al dispositiu</span></span>
         </div>
+        <div id="cal-view-switch" class="cal-view-switch" role="group" aria-label="Canviar vista del calendari">
+          <button id="btn-cal-view-month" class="cal-view-btn active" data-cal-view="month" type="button">🗓️ Mensual</button>
+          <button id="btn-cal-view-week" class="cal-view-btn" data-cal-view="week" type="button">📋 Setmanal</button>
+        </div>
         <div class="cal-header-actions">
           <button id="btn-cal-export" class="cal-icon-btn" type="button" title="Descarregar còpia de seguretat">💾</button>
           <button id="btn-cal-import" class="cal-icon-btn" type="button" title="Restaurar còpia de seguretat">📂</button>
@@ -511,7 +515,7 @@
         </div>
       </div>
 
-      <div class="cal-modal-body">
+      <div id="cal-month-body" class="cal-modal-body">
         <!-- Columna izquierda: Vista mensual -->
         <div class="cal-month-panel">
           <div class="cal-month-nav">
@@ -586,9 +590,48 @@
           </div>
         </div>
       </div>
+
+      <!-- Vista semanal de 7 días (Dilluns a Diumenge) -->
+      <div id="cal-week-body" class="cal-week-body hidden">
+        <div class="cal-week-topbar">
+          <div class="cal-week-nav">
+            <button id="btn-cal-prev-week" class="cal-nav-btn" type="button" aria-label="Setmana anterior">◀</button>
+            <div class="cal-week-label-wrap">
+              <strong id="cal-week-range-label" class="cal-week-range-label">Setmana del 14 al 20 de desembre</strong>
+              <button id="btn-cal-week-today" class="cal-today-jump" type="button">Avui</button>
+            </div>
+            <button id="btn-cal-next-week" class="cal-nav-btn" type="button" aria-label="Setmana següent">▶</button>
+          </div>
+          <div class="cal-week-summary-wrap">
+            <span id="cal-week-summary" class="cal-week-summary">0 pendents</span>
+          </div>
+        </div>
+
+        <div id="cal-week-grid" class="cal-week-grid" role="grid"></div>
+
+        <!-- Barra rápida para añadir tarea o ver nota del día seleccionado en vista semanal -->
+        <div class="cal-week-footer">
+          <form id="cal-week-add-form" class="cal-week-add-form">
+            <span id="cal-week-target-pill" class="cal-week-target-pill">📅 Dilluns 14</span>
+            <input id="cal-week-task-input" type="text" maxlength="120" placeholder="Afegir tasca per a aquest dia..." autocomplete="off" />
+            <div class="cal-week-cat-chips" role="group" aria-label="Categoria">
+              <button type="button" class="cal-week-cat-chip active" data-cat="study" title="Estudi">📚</button>
+              <button type="button" class="cal-week-cat-chip" data-cat="exam" title="Examen">📝</button>
+              <button type="button" class="cal-week-cat-chip" data-cat="personal" title="Personal">🌸</button>
+              <button type="button" class="cal-week-cat-chip" data-cat="important" title="Important">⭐</button>
+            </div>
+            <label class="cal-time-wrap" title="Hora opcional">
+              <span>🕒</span>
+              <input id="cal-week-task-time" type="time" />
+            </label>
+            <button id="btn-cal-week-add" class="btn btn-green btn-sm" type="submit">+ Afegir</button>
+          </form>
+          <div id="cal-week-note-preview" class="cal-week-note-preview hidden"></div>
+        </div>
+      </div>
     </div>
   </div>
 
-  <script src="app.js?v=17"></script>
+  <script src="app.js?v=18"></script>
 </body>
 </html>

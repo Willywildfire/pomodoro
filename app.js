@@ -178,6 +178,15 @@ const I18N = {
     calDelTaskTip: "Eliminar tasca",
     calPromptEdit: "Edita el text de la tasca:",
     calSentToPomoMsg: (name) => `📅 Afegit "${name}" als teus blocs d'estudi d'avui! A per totes! ✨`,
+    calViewMonth: "🗓️ Mensual",
+    calViewWeek: "📋 Setmanal",
+    calWeekRangeSameMonth: (d1, d2, mName, y) => `Setmana del ${d1} al ${d2} de ${mName.toLowerCase()} de ${y}`,
+    calWeekRangeDiffMonth: (d1, m1, d2, m2, y) => `Setmana del ${d1} de ${m1.toLowerCase()} al ${d2} de ${m2.toLowerCase()} de ${y}`,
+    calWeekEmptyCol: "Res apuntat",
+    calWeekColAdd: "+ Afegir",
+    calWeekTaskPlaceholder: (dayLabel) => `Afegir tasca per a ${dayLabel}...`,
+    calWeekEditNoteBtn: "📝 Editar nota",
+    calPromptDayNote: (dayLabel) => `Nota per a ${dayLabel}:`,
     calBackupOk: "💾 Còpia de seguretat del calendari descarregada!",
     calRestoreOk: "✅ Còpia del calendari restaurada correctament!",
     calRestoreErr: "⚠️ Aquest arxiu no sembla una còpia vàlida del calendari.",
@@ -283,6 +292,15 @@ const I18N = {
     calDelTaskTip: "Eliminar tarea",
     calPromptEdit: "Edita el texto de la tarea:",
     calSentToPomoMsg: (name) => `📅 ¡Añadido "${name}" a tus bloques de estudio de hoy! ¡A por todas! ✨`,
+    calViewMonth: "🗓️ Mensual",
+    calViewWeek: "📋 Semanal",
+    calWeekRangeSameMonth: (d1, d2, mName, y) => `Semana del ${d1} al ${d2} de ${mName.toLowerCase()} de ${y}`,
+    calWeekRangeDiffMonth: (d1, m1, d2, m2, y) => `Semana del ${d1} de ${m1.toLowerCase()} al ${d2} de ${m2.toLowerCase()} de ${y}`,
+    calWeekEmptyCol: "Nada apuntado",
+    calWeekColAdd: "+ Añadir",
+    calWeekTaskPlaceholder: (dayLabel) => `Añadir tarea para ${dayLabel}...`,
+    calWeekEditNoteBtn: "📝 Editar nota",
+    calPromptDayNote: (dayLabel) => `Nota para ${dayLabel}:`,
     calBackupOk: "💾 ¡Copia de seguridad del calendario descargada!",
     calRestoreOk: "✅ ¡Copia del calendario restaurada correctamente!",
     calRestoreErr: "⚠️ Este archivo no parece una copia válida del calendario.",
@@ -2541,7 +2559,25 @@ const btnOpenCalendar = document.getElementById("btn-open-calendar");
 const calBtnLabel = document.getElementById("cal-btn-label");
 const calTodayBadge = document.getElementById("cal-today-badge");
 const calModalOverlay = document.getElementById("calendar-modal-overlay");
+const calModalCard = document.getElementById("calendar-modal-card");
 const btnCloseCalendar = document.getElementById("btn-close-calendar");
+const btnCalViewMonth = document.getElementById("btn-cal-view-month");
+const btnCalViewWeek = document.getElementById("btn-cal-view-week");
+const calMonthBodyEl = document.getElementById("cal-month-body");
+const calWeekBodyEl = document.getElementById("cal-week-body");
+const btnCalPrevWeek = document.getElementById("btn-cal-prev-week");
+const btnCalNextWeek = document.getElementById("btn-cal-next-week");
+const btnCalWeekToday = document.getElementById("btn-cal-week-today");
+const calWeekRangeLabelEl = document.getElementById("cal-week-range-label");
+const calWeekSummaryEl = document.getElementById("cal-week-summary");
+const calWeekGridEl = document.getElementById("cal-week-grid");
+const calWeekAddForm = document.getElementById("cal-week-add-form");
+const calWeekTargetPill = document.getElementById("cal-week-target-pill");
+const calWeekTaskInput = document.getElementById("cal-week-task-input");
+const calWeekTaskTimeInput = document.getElementById("cal-week-task-time");
+const btnCalWeekAdd = document.getElementById("btn-cal-week-add");
+const calWeekCatChips = document.querySelectorAll(".cal-week-cat-chip");
+const calWeekNotePreviewEl = document.getElementById("cal-week-note-preview");
 const calTitleText = document.getElementById("cal-title-text");
 const calStoragePill = document.getElementById("cal-storage-pill");
 const calStorageText = document.getElementById("cal-storage-text");
@@ -2610,6 +2646,7 @@ let viewYear = new Date().getFullYear();
 let viewMonth = new Date().getMonth();
 let selectedTaskCat = "study";
 let noteSaveTimer = null;
+let calViewMode = localStorage.getItem("pomodoro_cozy_cal_view_v1") === "week" ? "week" : "month";
 
 function saveCalendarData() {
   // Limpiar días vacíos para mantener localStorage ligero y ordenado
@@ -2660,6 +2697,249 @@ function syncCalendarCharacterTheme() {
   calTodayBadge.classList.toggle("bella-theme", isBella);
   document.querySelectorAll(".cal-day-cell.is-selected").forEach((cell) => {
     cell.classList.toggle("bella-theme", isBella);
+  });
+  document.querySelectorAll(".cal-view-btn.active").forEach((btn) => {
+    btn.classList.toggle("bella-theme", isBella);
+  });
+  document.querySelectorAll(".cal-week-col.is-selected").forEach((col) => {
+    col.classList.toggle("bella-theme", isBella);
+  });
+}
+
+function getWeekDatesForKey(dateKey) {
+  const base = parseLocalDateKey(dateKey);
+  const mondayOffset = (base.getDay() + 6) % 7;
+  const monday = new Date(base.getFullYear(), base.getMonth(), base.getDate() - mondayOffset);
+  const days = [];
+  for (let i = 0; i < 7; i++) {
+    days.push(new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i));
+  }
+  return days;
+}
+
+function setCalendarViewMode(mode) {
+  calViewMode = mode === "week" ? "week" : "month";
+  try {
+    localStorage.setItem("pomodoro_cozy_cal_view_v1", calViewMode);
+  } catch (e) {}
+
+  const isWeek = calViewMode === "week";
+  if (btnCalViewMonth) btnCalViewMonth.classList.toggle("active", !isWeek);
+  if (btnCalViewWeek) btnCalViewWeek.classList.toggle("active", isWeek);
+  if (calMonthBodyEl) calMonthBodyEl.classList.toggle("hidden", isWeek);
+  if (calWeekBodyEl) calWeekBodyEl.classList.toggle("hidden", !isWeek);
+  if (calModalCard) calModalCard.classList.toggle("week-mode", isWeek);
+
+  syncCalendarCharacterTheme();
+  if (isWeek) {
+    renderWeeklyBoard();
+  } else {
+    renderCalendarGrid();
+    renderSelectedDayPanel();
+  }
+}
+
+function renderWeeklyBoard() {
+  if (!calWeekGridEl) return;
+  const tr = t();
+  const todayStr = toLocalDateKey(new Date());
+  const isBella = personatgeActual === "bella";
+  const weekDays = getWeekDatesForKey(selectedDateKey);
+
+  const firstDay = weekDays[0];
+  const lastDay = weekDays[6];
+  if (firstDay.getMonth() === lastDay.getMonth() && firstDay.getFullYear() === lastDay.getFullYear()) {
+    calWeekRangeLabelEl.textContent = tr.calWeekRangeSameMonth(
+      firstDay.getDate(),
+      lastDay.getDate(),
+      tr.calMonths[lastDay.getMonth()],
+      lastDay.getFullYear()
+    );
+  } else {
+    calWeekRangeLabelEl.textContent = tr.calWeekRangeDiffMonth(
+      firstDay.getDate(),
+      tr.calMonths[firstDay.getMonth()],
+      lastDay.getDate(),
+      tr.calMonths[lastDay.getMonth()],
+      lastDay.getFullYear()
+    );
+  }
+
+  let totalPending = 0;
+  let totalDone = 0;
+  calWeekGridEl.innerHTML = "";
+
+  weekDays.forEach((dateObj, idx) => {
+    const key = toLocalDateKey(dateObj);
+    const entry = calendarData[key];
+    const tasks = entry && Array.isArray(entry.tasks) ? entry.tasks : [];
+    const hasNote = entry && typeof entry.note === "string" && entry.note.trim().length > 0;
+
+    tasks.forEach((tk) => {
+      if (tk.done) totalDone++;
+      else totalPending++;
+    });
+
+    const col = document.createElement("div");
+    col.className = "cal-week-col";
+    if (key === todayStr) col.classList.add("is-today");
+    if (key === selectedDateKey) {
+      col.classList.add("is-selected");
+      if (isBella) col.classList.add("bella-theme");
+    }
+
+    const header = document.createElement("div");
+    header.className = "cal-week-col-header";
+    const noteBadge = hasNote ? `<span title="📝">📝</span>` : "";
+    header.innerHTML = `
+      <div>
+        <div class="cal-week-col-dayname">${escapeHtml(tr.calWeekdays[idx])}</div>
+        <div class="cal-week-col-daynum">${dateObj.getDate()}</div>
+      </div>
+      <div class="cal-week-col-badges">${noteBadge}</div>
+    `;
+    header.addEventListener("click", () => {
+      selectedDateKey = key;
+      viewYear = dateObj.getFullYear();
+      viewMonth = dateObj.getMonth();
+      renderWeeklyBoard();
+      renderCalendarGrid();
+      renderSelectedDayPanel();
+    });
+    col.appendChild(header);
+
+    const tasksWrap = document.createElement("div");
+    tasksWrap.className = "cal-week-col-tasks";
+
+    if (tasks.length === 0) {
+      const emptyCol = document.createElement("div");
+      emptyCol.className = "cal-week-empty-col";
+      emptyCol.textContent = tr.calWeekEmptyCol;
+      emptyCol.addEventListener("click", () => {
+        selectedDateKey = key;
+        viewYear = dateObj.getFullYear();
+        viewMonth = dateObj.getMonth();
+        renderWeeklyBoard();
+        if (calWeekTaskInput) calWeekTaskInput.focus();
+      });
+      tasksWrap.appendChild(emptyCol);
+    } else {
+      const sorted = [...tasks].sort((a, b) => {
+        if (a.done !== b.done) return a.done ? 1 : -1;
+        if (a.time && b.time) return a.time.localeCompare(b.time);
+        if (a.time) return -1;
+        if (b.time) return 1;
+        return (a.id || 0) - (b.id || 0);
+      });
+
+      sorted.forEach((tk) => {
+        const meta = getCategoryMeta(tk.cat);
+        const card = document.createElement("div");
+        card.className = `cal-week-task-card ${meta.badgeClass}` + (tk.done ? " done" : "");
+
+        const timeLabel = tk.time ? `🕒 ${escapeHtml(tk.time)}` : `${meta.icon} ${escapeHtml(meta.label)}`;
+
+        card.innerHTML = `
+          <div class="cal-week-task-top">
+            <button type="button" class="cal-week-check" aria-label="Completar">${tk.done ? "✓" : ""}</button>
+            <span class="cal-week-task-text">${escapeHtml(tk.text)}</span>
+          </div>
+          <div class="cal-week-task-bottom">
+            <span class="cal-week-task-tag">${timeLabel}</span>
+            <div class="cal-week-task-btns">
+              <button type="button" class="cal-week-mini-btn send-pomo" title="${tr.calSendToPomoTip}">▶</button>
+              <button type="button" class="cal-week-mini-btn del" title="${tr.calDelTaskTip}">✕</button>
+            </div>
+          </div>
+        `;
+
+        card.querySelector(".cal-week-check").addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          tk.done = !tk.done;
+          saveCalendarData();
+          renderWeeklyBoard();
+          renderCalendarGrid();
+          renderSelectedDayPanel();
+          if (tk.done) playCozyChime("switch");
+        });
+
+        card.querySelector(".send-pomo").addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          const cleanName = tk.text.slice(0, 32);
+          blocksQueue.push({
+            id: Date.now(),
+            name: cleanName,
+            studyMin: 50,
+            breakMin: 10,
+            done: false
+          });
+          saveBlocksQueue();
+          actualitzarBloqueUI();
+          playCozyChime("switch");
+          const snapCalName = cleanName;
+          escriureDialeg(() => t().calSentToPomoMsg(snapCalName));
+        });
+
+        card.querySelector(".del").addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          const dayEntry = getDayEntry(key);
+          const idxDel = dayEntry.tasks.findIndex((item) => item.id === tk.id);
+          if (idxDel !== -1) {
+            dayEntry.tasks.splice(idxDel, 1);
+            saveCalendarData();
+            renderWeeklyBoard();
+            renderCalendarGrid();
+            renderSelectedDayPanel();
+          }
+        });
+
+        tasksWrap.appendChild(card);
+      });
+    }
+
+    col.appendChild(tasksWrap);
+
+    const quickAddColBtn = document.createElement("button");
+    quickAddColBtn.type = "button";
+    quickAddColBtn.className = "cal-week-col-add";
+    quickAddColBtn.textContent = tr.calWeekColAdd;
+    quickAddColBtn.addEventListener("click", () => {
+      selectedDateKey = key;
+      viewYear = dateObj.getFullYear();
+      viewMonth = dateObj.getMonth();
+      renderWeeklyBoard();
+      if (calWeekTaskInput) calWeekTaskInput.focus();
+    });
+    col.appendChild(quickAddColBtn);
+
+    calWeekGridEl.appendChild(col);
+  });
+
+  calWeekSummaryEl.textContent = tr.calStats(totalPending, totalDone);
+
+  // Actualizar barra inferior con el día seleccionado
+  const selObj = parseLocalDateKey(selectedDateKey);
+  const selDayShort = `${tr.calWeekdaysFull[selObj.getDay()]} ${selObj.getDate()}`;
+  calWeekTargetPill.textContent = `📅 ${selDayShort}`;
+  calWeekTaskInput.placeholder = tr.calWeekTaskPlaceholder(selDayShort);
+  btnCalWeekAdd.textContent = tr.calAddTaskBtn;
+
+  const selEntry = getDayEntry(selectedDateKey);
+  const noteStr = (selEntry.note || "").trim();
+  calWeekNotePreviewEl.classList.remove("hidden");
+  calWeekNotePreviewEl.innerHTML = `
+    <span>📝 <strong>${escapeHtml(selDayShort)}:</strong> ${noteStr ? escapeHtml(noteStr) : `<em>${escapeHtml(tr.calNotePlaceholder)}</em>`}</span>
+    <button type="button" class="cal-week-note-edit-btn">${escapeHtml(tr.calWeekEditNoteBtn)}</button>
+  `;
+  calWeekNotePreviewEl.querySelector(".cal-week-note-edit-btn").addEventListener("click", () => {
+    const updatedNote = prompt(tr.calPromptDayNote(selDayShort), selEntry.note || "");
+    if (updatedNote !== null) {
+      selEntry.note = updatedNote.slice(0, 1000);
+      saveCalendarData();
+      renderWeeklyBoard();
+      renderCalendarGrid();
+      renderSelectedDayPanel();
+    }
   });
 }
 
@@ -2880,6 +3160,9 @@ function updateCalendarLanguageUI() {
   btnCalExport.title = tr.calExportTip;
   btnCalImport.title = tr.calImportTip;
   btnCalToday.textContent = tr.calTodayBtn;
+  if (btnCalWeekToday) btnCalWeekToday.textContent = tr.calTodayBtn;
+  if (btnCalViewMonth) btnCalViewMonth.textContent = tr.calViewMonth;
+  if (btnCalViewWeek) btnCalViewWeek.textContent = tr.calViewWeek;
 
   const wdSpans = calWeekdaysEl.querySelectorAll("span");
   tr.calWeekdays.forEach((label, idx) => {
@@ -2908,6 +3191,7 @@ function updateCalendarLanguageUI() {
 
   renderCalendarGrid();
   renderSelectedDayPanel();
+  renderWeeklyBoard();
 }
 
 function openCalendarModal() {
@@ -2916,8 +3200,81 @@ function openCalendarModal() {
   viewYear = now.getFullYear();
   viewMonth = now.getMonth();
   updateCalendarLanguageUI();
-  syncCalendarCharacterTheme();
+  setCalendarViewMode(calViewMode);
   calModalOverlay.classList.remove("hidden");
+}
+
+if (btnCalViewMonth) {
+  btnCalViewMonth.addEventListener("click", () => setCalendarViewMode("month"));
+}
+
+if (btnCalViewWeek) {
+  btnCalViewWeek.addEventListener("click", () => setCalendarViewMode("week"));
+}
+
+if (btnCalPrevWeek) {
+  btnCalPrevWeek.addEventListener("click", () => {
+    const cur = parseLocalDateKey(selectedDateKey);
+    const prev = new Date(cur.getFullYear(), cur.getMonth(), cur.getDate() - 7);
+    selectedDateKey = toLocalDateKey(prev);
+    viewYear = prev.getFullYear();
+    viewMonth = prev.getMonth();
+    renderWeeklyBoard();
+    renderCalendarGrid();
+    renderSelectedDayPanel();
+  });
+}
+
+if (btnCalNextWeek) {
+  btnCalNextWeek.addEventListener("click", () => {
+    const cur = parseLocalDateKey(selectedDateKey);
+    const next = new Date(cur.getFullYear(), cur.getMonth(), cur.getDate() + 7);
+    selectedDateKey = toLocalDateKey(next);
+    viewYear = next.getFullYear();
+    viewMonth = next.getMonth();
+    renderWeeklyBoard();
+    renderCalendarGrid();
+    renderSelectedDayPanel();
+  });
+}
+
+if (btnCalWeekToday) {
+  btnCalWeekToday.addEventListener("click", () => {
+    const now = new Date();
+    selectedDateKey = toLocalDateKey(now);
+    viewYear = now.getFullYear();
+    viewMonth = now.getMonth();
+    renderWeeklyBoard();
+    renderCalendarGrid();
+    renderSelectedDayPanel();
+  });
+}
+
+if (calWeekAddForm) {
+  calWeekAddForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const text = calWeekTaskInput.value.trim();
+    if (!text) {
+      calWeekTaskInput.focus();
+      return;
+    }
+    const timeVal = calWeekTaskTimeInput.value || "";
+    const entry = getDayEntry(selectedDateKey);
+    entry.tasks.push({
+      id: Date.now() + Math.floor(Math.random() * 1000),
+      text,
+      cat: selectedTaskCat,
+      time: timeVal,
+      done: false
+    });
+    saveCalendarData();
+    calWeekTaskInput.value = "";
+    calWeekTaskTimeInput.value = "";
+    renderWeeklyBoard();
+    renderCalendarGrid();
+    renderSelectedDayPanel();
+    playCozyChime("switch");
+  });
 }
 
 function closeCalendarModal() {
@@ -2966,10 +3323,22 @@ btnCalToday.addEventListener("click", () => {
   renderSelectedDayPanel();
 });
 
+function syncCategoryChipsUI() {
+  calCatChips.forEach((c) => c.classList.toggle("active", c.dataset.cat === selectedTaskCat));
+  calWeekCatChips.forEach((c) => c.classList.toggle("active", c.dataset.cat === selectedTaskCat));
+}
+
 calCatChips.forEach((chip) => {
   chip.addEventListener("click", () => {
     selectedTaskCat = chip.dataset.cat || "study";
-    calCatChips.forEach((c) => c.classList.toggle("active", c === chip));
+    syncCategoryChipsUI();
+  });
+});
+
+calWeekCatChips.forEach((chip) => {
+  chip.addEventListener("click", () => {
+    selectedTaskCat = chip.dataset.cat || "study";
+    syncCategoryChipsUI();
   });
 });
 
@@ -3064,6 +3433,7 @@ window.addEventListener("storage", (e) => {
     if (!calModalOverlay.classList.contains("hidden")) {
       renderCalendarGrid();
       renderSelectedDayPanel();
+      renderWeeklyBoard();
     }
   }
 });
