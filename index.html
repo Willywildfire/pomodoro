@@ -7,18 +7,18 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Pomodoro Cozy" />
   <meta name="theme-color" content="#f4eed8" />
-  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=12" />
-  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=12" />
-  <link rel="apple-touch-icon-precomposed" href="apple-touch-icon-precomposed.png?v=12" />
-  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=12" />
-  <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png?v=12" />
-  <link rel="manifest" href="manifest.json?v=12" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=19" />
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=19" />
+  <link rel="apple-touch-icon-precomposed" href="apple-touch-icon-precomposed.png?v=19" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=19" />
+  <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png?v=19" />
+  <link rel="manifest" href="manifest.json?v=19" />
   <title>Pomodoro Cozy · Canela & Bella</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=18" />
-  <link rel="stylesheet" href="canela-esquerra.css?v=18" />
+  <link rel="stylesheet" href="styles.css?v=19" />
+  <link rel="stylesheet" href="canela-esquerra.css?v=19" />
 </head>
 <body>
   <!-- Puente nativo HTML5 Audio para mantener el sonido activo con pantalla bloqueada o en segundo plano en iPad -->
@@ -37,8 +37,11 @@
   <main class="escena-pomodoro">
     <!-- Barra superior -->
     <header class="top-bar">
-      <div class="pill"><img src="apple-touch-icon.png?v=12" alt="Bella" width="22" height="22" style="border-radius: 6px; object-fit: cover; display: block;" /> Pomodoro Cozy</div>
-      <div id="pill-hoy" class="pill" title="Temps total estudiat avui">⏳ <span id="hoy-label">Avui:</span> <span id="hoy-tiempo">0h 00m</span></div>
+      <div class="pill"><img src="apple-touch-icon.png?v=19" alt="Bella" width="22" height="22" style="border-radius: 6px; object-fit: cover; display: block;" /> Pomodoro Cozy</div>
+      <button id="pill-hoy" class="pill pill-hoy-btn" type="button" title="Obrir estadístiques i progrés diari">
+        <span class="hoy-top-line">⏳ <span id="hoy-label">Avui:</span> <strong id="hoy-tiempo">0h 00m</strong> <span id="hoy-goal-target" class="hoy-goal-target">/ 4h</span></span>
+        <span class="hoy-mini-bar-track" aria-hidden="true"><span id="hoy-mini-bar-fill" class="hoy-mini-bar-fill"></span></span>
+      </button>
 
       <!-- Botón para abrir el Calendario y Agenda diaria -->
       <button id="btn-open-calendar" class="pill calendar-pill-btn" type="button" title="Obrir el calendari i tasques del dia">
@@ -456,9 +459,10 @@
       <!-- Planificador / Cola de bloques de estudio -->
       <div class="blocks-planner">
         <div class="planner-header">
-          <span class="planner-title">📚 <span id="planner-title-label">Pla de blocs</span> (<span id="blocks-count">2</span>)</span>
+          <span class="planner-title">📚 <span id="planner-title-label">Pla de blocs</span> ( <span id="blocks-count">2</span> )</span>
           <button id="btn-toggle-add-block" class="btn-add-toggle" type="button">+ Afegir bloc</button>
         </div>
+        <div id="planner-summary" class="planner-summary">Pendent: 3h 05m · Fi ~18:55</div>
 
         <!-- Formulario para crear un nuevo bloque -->
         <div id="add-block-form" class="add-block-form hidden">
@@ -632,6 +636,75 @@
     </div>
   </div>
 
-  <script src="app.js?v=18"></script>
+  
+  <!-- Modal de Estadísticas, Objetivo Diario, Racha y Copia Completa ([S]) -->
+  <div id="stats-modal-overlay" class="stats-modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="stats-modal-title">
+    <div id="stats-modal-card" class="stats-modal-card">
+      <div class="stats-modal-header">
+        <h2 id="stats-modal-title" class="stats-modal-title">📊 <span id="stats-title-text">Progrés i Estadístiques</span></h2>
+        <button id="btn-close-stats" class="cal-close-btn" type="button" aria-label="Tancar estadístiques">✕</button>
+      </div>
+
+      <div class="stats-modal-body">
+        <!-- Caja 1: Objetivo diario y barra de progreso -->
+        <div class="stats-goal-box">
+          <div class="stats-goal-top">
+            <span class="stats-goal-label">🎯 <strong id="stats-goal-title">Objectiu diari d'estudi: 4h</strong></span>
+            <span id="stats-goal-pill" class="stats-goal-pill">0% (0h 00m / 4h)</span>
+          </div>
+          <div class="stats-goal-track">
+            <div id="stats-goal-fill" class="stats-goal-fill" style="width: 0%;"></div>
+          </div>
+          <div id="stats-goal-chips" class="stats-goal-chips" role="group" aria-label="Objectiu diari en hores">
+            <button type="button" class="stats-goal-chip" data-goal-hours="1">1h</button>
+            <button type="button" class="stats-goal-chip" data-goal-hours="2">2h</button>
+            <button type="button" class="stats-goal-chip" data-goal-hours="3">3h</button>
+            <button type="button" class="stats-goal-chip active" data-goal-hours="4">4h</button>
+            <button type="button" class="stats-goal-chip" data-goal-hours="5">5h</button>
+            <button type="button" class="stats-goal-chip" data-goal-hours="6">6h</button>
+            <button type="button" class="stats-goal-chip" data-goal-hours="8">8h</button>
+          </div>
+        </div>
+
+        <!-- Caja 2: 3 tarjetas resumen (Hoy, Racha, Total histórico) -->
+        <div class="stats-kpi-grid">
+          <div class="stats-kpi-card">
+            <span class="stats-kpi-icon">⏳</span>
+            <strong id="stats-kpi-today" class="stats-kpi-value">0h 00m</strong>
+            <span id="stats-kpi-today-label" class="stats-kpi-label">Estudiat avui</span>
+          </div>
+          <div class="stats-kpi-card">
+            <span class="stats-kpi-icon">🔥</span>
+            <strong id="stats-kpi-streak" class="stats-kpi-value">0 dies</strong>
+            <span id="stats-kpi-streak-label" class="stats-kpi-label">Ratxa activa</span>
+          </div>
+          <div class="stats-kpi-card">
+            <span class="stats-kpi-icon">🏆</span>
+            <strong id="stats-kpi-total" class="stats-kpi-value">0h 00m</strong>
+            <span id="stats-kpi-total-label" class="stats-kpi-label">Total històric</span>
+          </div>
+        </div>
+
+        <!-- Caja 3: Gráfico de barras de los últimos 7 días -->
+        <div class="stats-chart-box">
+          <div id="stats-chart-title" class="stats-chart-title">📅 Últims 7 dies d'estudi</div>
+          <div id="stats-bars-grid" class="stats-bars-grid"></div>
+        </div>
+
+        <!-- Caja 4: Copia de seguridad completa (.json) -->
+        <div class="stats-backup-box">
+          <span class="stats-backup-label">💾 <strong id="stats-backup-title">Còpia completa (calendari, blocs i hores):</strong></span>
+          <div class="stats-backup-actions">
+            <button id="btn-full-export" class="stats-backup-btn" type="button">↓ Exportar</button>
+            <button id="btn-full-import" class="stats-backup-btn" type="button">↑ Restaurar</button>
+            <span id="full-import-filename" class="stats-backup-filename">Cap arxiu seleccionat</span>
+            <input id="full-import-file" type="file" accept=".json,application/json" class="hidden" />
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js?v=19"></script>
 </body>
 </html>

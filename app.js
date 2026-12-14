@@ -11,7 +11,31 @@ const badgeConfig = document.getElementById("badge-config");
 const bloqueTitulo = document.getElementById("bloque-titulo");
 const hoyTiempoEl = document.getElementById("hoy-tiempo");
 const hoyLabelEl = document.getElementById("hoy-label");
+const hoyGoalTargetEl = document.getElementById("hoy-goal-target");
+const hoyMiniBarFillEl = document.getElementById("hoy-mini-bar-fill");
 const pillHoy = document.getElementById("pill-hoy");
+
+// Elementos del modal de Estadísticas, Objetivo Diario y Ratxa ([S])
+const statsModalOverlay = document.getElementById("stats-modal-overlay");
+const btnCloseStats = document.getElementById("btn-close-stats");
+const statsTitleText = document.getElementById("stats-title-text");
+const statsGoalTitleEl = document.getElementById("stats-goal-title");
+const statsGoalPillEl = document.getElementById("stats-goal-pill");
+const statsGoalFillEl = document.getElementById("stats-goal-fill");
+const statsGoalChips = document.querySelectorAll(".stats-goal-chip");
+const statsKpiTodayEl = document.getElementById("stats-kpi-today");
+const statsKpiTodayLabelEl = document.getElementById("stats-kpi-today-label");
+const statsKpiStreakEl = document.getElementById("stats-kpi-streak");
+const statsKpiStreakLabelEl = document.getElementById("stats-kpi-streak-label");
+const statsKpiTotalEl = document.getElementById("stats-kpi-total");
+const statsKpiTotalLabelEl = document.getElementById("stats-kpi-total-label");
+const statsChartTitleEl = document.getElementById("stats-chart-title");
+const statsBarsGridEl = document.getElementById("stats-bars-grid");
+const statsBackupTitleEl = document.getElementById("stats-backup-title");
+const btnFullExport = document.getElementById("btn-full-export");
+const btnFullImport = document.getElementById("btn-full-import");
+const fullImportFilenameEl = document.getElementById("full-import-filename");
+const fullImportFile = document.getElementById("full-import-file");
 const dialegText = document.getElementById("dialeg-text");
 const dialegNom = document.getElementById("dialeg-nom");
 const dialegBox = document.getElementById("dialeg-box");
@@ -36,6 +60,7 @@ const btnTestAlert = document.getElementById("btn-test-alert");
 
 // Elementos del planificador de bloques
 const blocksCountEl = document.getElementById("blocks-count");
+const plannerSummaryEl = document.getElementById("planner-summary");
 const blocksListEl = document.getElementById("blocks-list");
 const btnToggleAddBlock = document.getElementById("btn-toggle-add-block");
 const addBlockForm = document.getElementById("add-block-form");
@@ -120,7 +145,27 @@ const I18N = {
     newNamePlaceholder: "Ex. Fisiologia",
     cancel: "Cancel·lar",
     saveBlock: "✓ Afegir a la cua",
+    moveUpTip: "Pujar bloc",
+    moveDownTip: "Baixar bloc",
+    editBlockTip: "Canviar el nom del bloc",
     deleteBlockTip: "Eliminar bloc",
+    plannerPendingSummary: (durStr, endClock) => `Pendent: ${durStr} · Fi ~${endClock}`,
+    plannerAllDoneSummary: "✓ Sessió completada",
+    hoyStatsTip: "Clic o [S] per veure estadístiques i objectiu diari",
+    statsModalTitle: "Progrés i Estadístiques",
+    statsGoalTitle: (h) => `Objectiu diari d'estudi: ${h}h`,
+    statsKpiTodayLabel: "Estudiat avui",
+    statsKpiStreakLabel: "Ratxa activa",
+    statsStreakDays: (d) => (d === 1 ? "1 dia" : `${d} dies`),
+    statsKpiTotalLabel: "Total històric",
+    statsChartTitle: "📅 Últims 7 dies d'estudi",
+    statsBackupTitle: "Còpia completa (calendari, blocs i hores):",
+    statsExportBtn: "↓ Exportar",
+    statsImportBtn: "↑ Restaurar",
+    statsNoFile: "Cap arxiu seleccionat",
+    fullBackupOk: "💾 Còpia de seguretat completa descarregada!",
+    fullRestoreOk: "✅ Còpia completa restaurada! S'han carregat calendari, blocs i estadístiques. ✨",
+    fullRestoreErr: "⚠️ Aquest arxiu .json no té un format de còpia vàlid.",
     itemStudy: "estudi",
     itemBreak: "descans",
     flashBreak: "🔔 DESCANS! · ",
@@ -234,7 +279,27 @@ const I18N = {
     newNamePlaceholder: "Ej. Fisiología",
     cancel: "Cancelar",
     saveBlock: "✓ Añadir a la cola",
+    moveUpTip: "Subir bloque",
+    moveDownTip: "Bajar bloque",
+    editBlockTip: "Cambiar nombre del bloque",
     deleteBlockTip: "Eliminar bloque",
+    plannerPendingSummary: (durStr, endClock) => `Pendiente: ${durStr} · Fin ~${endClock}`,
+    plannerAllDoneSummary: "✓ Sesión completada",
+    hoyStatsTip: "Clic o [S] para ver estadísticas y objetivo diario",
+    statsModalTitle: "Progreso y Estadísticas",
+    statsGoalTitle: (h) => `Objetivo diario de estudio: ${h}h`,
+    statsKpiTodayLabel: "Estudiado hoy",
+    statsKpiStreakLabel: "Racha activa",
+    statsStreakDays: (d) => (d === 1 ? "1 día" : `${d} días`),
+    statsKpiTotalLabel: "Total histórico",
+    statsChartTitle: "📅 Últimos 7 días de estudio",
+    statsBackupTitle: "Copia completa (calendario, bloques y horas):",
+    statsExportBtn: "↓ Exportar",
+    statsImportBtn: "↑ Restaurar",
+    statsNoFile: "Ningún archivo seleccionado",
+    fullBackupOk: "💾 ¡Copia de seguridad completa descargada!",
+    fullRestoreOk: "✅ ¡Copia completa restaurada! Se han cargado calendario, bloques y estadísticas. ✨",
+    fullRestoreErr: "⚠️ Este archivo .json no tiene un formato de copia válido.",
     itemStudy: "estudio",
     itemBreak: "descanso",
     flashBreak: "🔔 ¡DESCANSO! · ",
@@ -408,6 +473,10 @@ let titleFlashPrefix = "";
 
 const todayKey = "pomodoro_cozy_" + new Date().toISOString().slice(0, 10);
 let minutsEstudiatsAvui = Number(localStorage.getItem(todayKey) || 0);
+
+const DAILY_GOAL_KEY = "pomodoro_cozy_daily_goal_v1";
+const DESKTOP_NOTE_KEY = "pomodoro_cozy_desktop_note_v1";
+let dailyGoalHours = Math.max(1, Math.min(12, Number(localStorage.getItem(DAILY_GOAL_KEY)) || 4));
 
 const TIMER_STATE_KEY = "pomodoro_cozy_timer_state_v1";
 let lastTimerPersistMs = 0;
@@ -1925,6 +1994,9 @@ function seleccionarPersonatge(nouPersonatge, ambSo = true) {
   if (typeof syncCalendarCharacterTheme === "function") {
     syncCalendarCharacterTheme();
   }
+  if (typeof syncStatsCharacterTheme === "function") {
+    syncStatsCharacterTheme();
+  }
   fraseIdx = 0;
 
   const charMeta = PERSONATGES[personatgeActual];
@@ -1964,7 +2036,7 @@ function aplicarIdioma(nouLang, ambSaludo = false) {
   const tr = t();
 
   hoyLabelEl.textContent = tr.hoyLabel;
-  pillHoy.title = tr.hoyTooltip;
+  pillHoy.title = tr.hoyStatsTip;
 
   btnSoundLluvia.textContent = tr.soundLluvia;
   btnSoundLluvia.title = tr.soundLluviaTip;
@@ -2011,6 +2083,9 @@ function aplicarIdioma(nouLang, ambSaludo = false) {
   if (typeof updateCalendarLanguageUI === "function") {
     updateCalendarLanguageUI();
   }
+  if (typeof updateStatsLanguageUI === "function") {
+    updateStatsLanguageUI();
+  }
   updateMediaSessionMetadata();
 
   if (ambSaludo) {
@@ -2030,10 +2105,26 @@ btnLangEs.addEventListener("click", () => {
 // ============================================================================
 // ACTUALIZACIÓN DE UI Y RENDERIZADO DE BLOQUES
 // ============================================================================
+function formatMinutesHm(totalMins) {
+  const safeMins = Math.max(0, Math.round(totalMins));
+  const h = Math.floor(safeMins / 60);
+  const m = String(safeMins % 60).padStart(2, "0");
+  return `${h}h ${m}m`;
+}
+
 function actualitzarTempsAvui() {
-  const h = Math.floor(minutsEstudiatsAvui / 60);
-  const m = String(minutsEstudiatsAvui % 60).padStart(2, "0");
-  hoyTiempoEl.textContent = `${h}h ${m}m`;
+  hoyTiempoEl.textContent = formatMinutesHm(minutsEstudiatsAvui);
+  if (hoyGoalTargetEl) {
+    hoyGoalTargetEl.textContent = `/ ${dailyGoalHours}h`;
+  }
+  if (hoyMiniBarFillEl) {
+    const goalMins = Math.max(60, dailyGoalHours * 60);
+    const pct = Math.min(100, Math.max(0, (minutsEstudiatsAvui / goalMins) * 100));
+    hoyMiniBarFillEl.style.width = `${pct.toFixed(1)}%`;
+  }
+  if (typeof renderStatsModal === "function" && statsModalOverlay && !statsModalOverlay.classList.contains("hidden")) {
+    renderStatsModal();
+  }
 }
 
 function updatePresetHighlight() {
@@ -2043,6 +2134,36 @@ function updatePresetHighlight() {
     const b = Number(chip.dataset.break);
     chip.classList.toggle("active", s === blk.studyMin && b === blk.breakMin);
   });
+}
+
+function updatePlannerSummary() {
+  if (!plannerSummaryEl) return;
+  const tr = t();
+  let remainingSec = 0;
+
+  blocksQueue.forEach((blk, idx) => {
+    if (blk.done) return;
+    if (idx === activeBlockIndex) {
+      if (modo === "estudio") {
+        remainingSec += Math.max(0, Math.floor(segonsRestants)) + blk.breakMin * 60;
+      } else {
+        remainingSec += Math.max(0, Math.floor(segonsRestants));
+      }
+    } else {
+      remainingSec += (blk.studyMin + blk.breakMin) * 60;
+    }
+  });
+
+  if (remainingSec <= 0) {
+    plannerSummaryEl.textContent = tr.plannerAllDoneSummary;
+    return;
+  }
+
+  const remainingMins = Math.ceil(remainingSec / 60);
+  const durStr = formatMinutesHm(remainingMins);
+  const endDate = new Date(Date.now() + remainingSec * 1000);
+  const endClock = `${String(endDate.getHours()).padStart(2, "0")}:${String(endDate.getMinutes()).padStart(2, "0")}`;
+  plannerSummaryEl.textContent = tr.plannerPendingSummary(durStr, endClock);
 }
 
 function actualitzarBloqueUI() {
@@ -2055,7 +2176,45 @@ function actualitzarBloqueUI() {
   inputDescanso.value = blk.breakMin;
   updatePresetHighlight();
   renderBlocksList();
+  updatePlannerSummary();
   updateMediaSessionMetadata();
+}
+
+function moverBloque(index, direction) {
+  const targetIdx = index + direction;
+  if (index < 0 || index >= blocksQueue.length || targetIdx < 0 || targetIdx >= blocksQueue.length) {
+    return;
+  }
+  const temp = blocksQueue[index];
+  blocksQueue[index] = blocksQueue[targetIdx];
+  blocksQueue[targetIdx] = temp;
+
+  if (activeBlockIndex === index) {
+    activeBlockIndex = targetIdx;
+  } else if (activeBlockIndex === targetIdx) {
+    activeBlockIndex = index;
+  }
+
+  saveBlocksQueue();
+  actualitzarBloqueUI();
+  saveTimerState();
+  playCozyChime("switch");
+}
+
+function editarNombreBloque(index) {
+  if (index < 0 || index >= blocksQueue.length) return;
+  const blk = blocksQueue[index];
+  const novaMateria = prompt(t().promptRename, blk.name);
+  if (novaMateria && novaMateria.trim()) {
+    blk.name = novaMateria.trim().slice(0, 32);
+    saveBlocksQueue();
+    actualitzarBloqueUI();
+    saveTimerState();
+    if (index === activeBlockIndex) {
+      const snapName = blk.name;
+      escriureDialeg(() => getPersonaData().novaMateria(snapName));
+    }
+  }
 }
 
 function renderBlocksList() {
@@ -2072,6 +2231,8 @@ function renderBlocksList() {
     const statusIcon = blk.done ? "✅" : idx === activeBlockIndex ? "⏳" : "📖";
     const studyLabel = formatDurationBadge(blk.studyMin);
     const breakLabel = `${blk.breakMin}m`;
+    const isFirst = idx === 0;
+    const isLast = idx === blocksQueue.length - 1;
 
     li.innerHTML = `
       <div class="block-item-main">
@@ -2082,13 +2243,31 @@ function renderBlocksList() {
         </div>
       </div>
       <div class="block-item-actions">
+        <button class="block-action-btn block-up-btn" type="button" ${isFirst ? "disabled" : ""} title="${tr.moveUpTip}" aria-label="${tr.moveUpTip}">↑</button>
+        <button class="block-action-btn block-down-btn" type="button" ${isLast ? "disabled" : ""} title="${tr.moveDownTip}" aria-label="${tr.moveDownTip}">↓</button>
+        <button class="block-action-btn block-edit-btn" type="button" title="${tr.editBlockTip}" aria-label="${tr.editBlockTip}">✎</button>
         <button class="block-del-btn" type="button" title="${tr.deleteBlockTip}" aria-label="${tr.deleteBlockTip}">✕</button>
       </div>
     `;
 
     li.addEventListener("click", (e) => {
-      if (e.target.closest(".block-del-btn")) return;
+      if (e.target.closest(".block-item-actions")) return;
       seleccionarBloque(idx);
+    });
+
+    li.querySelector(".block-up-btn").addEventListener("click", (e) => {
+      e.stopPropagation();
+      moverBloque(idx, -1);
+    });
+
+    li.querySelector(".block-down-btn").addEventListener("click", (e) => {
+      e.stopPropagation();
+      moverBloque(idx, 1);
+    });
+
+    li.querySelector(".block-edit-btn").addEventListener("click", (e) => {
+      e.stopPropagation();
+      editarNombreBloque(idx);
     });
 
     li.querySelector(".block-del-btn").addEventListener("click", (e) => {
@@ -2129,6 +2308,7 @@ function actualitzarPantalla() {
 
   const pct = segonsTotals > 0 ? ((segonsTotals - totalSec) / segonsTotals) * 100 : 0;
   progressFill.style.width = `${Math.min(100, Math.max(0, pct))}%`;
+  updatePlannerSummary();
 }
 
 // ============================================================================
@@ -3290,9 +3470,426 @@ calModalOverlay.addEventListener("click", (e) => {
   }
 });
 
-document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && !calModalOverlay.classList.contains("hidden")) {
+// ============================================================================
+// ESTADÍSTICAS, OBJETIVO DIARIO, RACHA DE ESTUDIO Y COPIA COMPLETA ([S])
+// ============================================================================
+function syncStatsCharacterTheme() {
+  const isBella = personatgeActual === "bella";
+  if (pillHoy) pillHoy.classList.toggle("bella-theme", isBella);
+  if (statsGoalPillEl) statsGoalPillEl.classList.toggle("bella-theme", isBella);
+  if (statsGoalFillEl) statsGoalFillEl.classList.toggle("bella-theme", isBella);
+  statsGoalChips.forEach((chip) => {
+    chip.classList.toggle("bella-theme", isBella && Number(chip.dataset.goalHours) === dailyGoalHours);
+  });
+  document.querySelectorAll(".stats-bar-fill").forEach((bar) => {
+    bar.classList.toggle("bella-theme", isBella);
+  });
+  document.querySelectorAll(".stats-bar-col.is-today").forEach((col) => {
+    col.classList.toggle("bella-theme", isBella);
+  });
+}
+
+function getStudyHistoryMap() {
+  const map = {};
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k) continue;
+      const m = k.match(/^pomodoro_cozy_(\d{4}-\d{2}-\d{2})$/);
+      if (m) {
+        const mins = Math.max(0, Number(localStorage.getItem(k) || 0));
+        if (mins > 0) map[m[1]] = mins;
+      }
+    }
+  } catch (e) {}
+
+  const todayIso = todayKey.replace("pomodoro_cozy_", "");
+  const todayLocal = toLocalDateKey(new Date());
+  if (minutsEstudiatsAvui > 0) {
+    map[todayIso] = Math.max(map[todayIso] || 0, minutsEstudiatsAvui);
+    map[todayLocal] = Math.max(map[todayLocal] || 0, minutsEstudiatsAvui);
+  }
+  return map;
+}
+
+function computeStudyStreak(historyMap) {
+  const now = new Date();
+  const todayStr = toLocalDateKey(now);
+  const yesterdayDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+  const yesterdayStr = toLocalDateKey(yesterdayDate);
+
+  let cursor = null;
+  if ((historyMap[todayStr] || 0) > 0) {
+    cursor = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  } else if ((historyMap[yesterdayStr] || 0) > 0) {
+    cursor = yesterdayDate;
+  } else {
+    return 0;
+  }
+
+  let streak = 0;
+  while (cursor) {
+    const key = toLocalDateKey(cursor);
+    if ((historyMap[key] || 0) > 0) {
+      streak++;
+      cursor = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate() - 1);
+    } else {
+      break;
+    }
+  }
+  return streak;
+}
+
+function computeTotalHistoricMinutes(historyMap) {
+  // Deduplicar si todayIso y todayLocal coinciden o difieren por UTC
+  const seen = new Set();
+  let total = 0;
+  Object.keys(historyMap).forEach((dateStr) => {
+    if (!seen.has(dateStr)) {
+      seen.add(dateStr);
+      total += Math.max(0, Number(historyMap[dateStr] || 0));
+    }
+  });
+  return total;
+}
+
+function formatCompactChartMins(mins) {
+  const safe = Math.max(0, Math.round(mins));
+  if (safe === 0) return "0m";
+  if (safe < 60) return `${safe}m`;
+  const h = Math.floor(safe / 60);
+  const m = safe % 60;
+  return m === 0 ? `${h}h` : `${h}h ${m}m`;
+}
+
+function setDailyGoalHours(hours) {
+  dailyGoalHours = Math.max(1, Math.min(12, Number(hours) || 4));
+  try {
+    localStorage.setItem(DAILY_GOAL_KEY, String(dailyGoalHours));
+  } catch (e) {}
+  actualitzarTempsAvui();
+  renderStatsModal();
+}
+
+function renderStatsModal() {
+  if (!statsModalOverlay) return;
+  const tr = t();
+  const isBella = personatgeActual === "bella";
+  const historyMap = getStudyHistoryMap();
+  const streakDays = computeStudyStreak(historyMap);
+  const totalMins = computeTotalHistoricMinutes(historyMap);
+
+  const goalMins = Math.max(60, dailyGoalHours * 60);
+  const pct = Math.min(100, Math.round((minutsEstudiatsAvui / goalMins) * 100));
+  const todayStrFormatted = formatMinutesHm(minutsEstudiatsAvui);
+
+  if (statsGoalTitleEl) statsGoalTitleEl.textContent = tr.statsGoalTitle(dailyGoalHours);
+  if (statsGoalPillEl) {
+    statsGoalPillEl.textContent = `${pct}% (${todayStrFormatted} / ${dailyGoalHours}h)`;
+    statsGoalPillEl.classList.toggle("bella-theme", isBella);
+  }
+  if (statsGoalFillEl) {
+    statsGoalFillEl.style.width = `${pct}%`;
+    statsGoalFillEl.classList.toggle("bella-theme", isBella);
+  }
+
+  statsGoalChips.forEach((chip) => {
+    const isActive = Number(chip.dataset.goalHours) === dailyGoalHours;
+    chip.classList.toggle("active", isActive);
+    chip.classList.toggle("bella-theme", isBella && isActive);
+  });
+
+  if (statsKpiTodayEl) statsKpiTodayEl.textContent = todayStrFormatted;
+  if (statsKpiStreakEl) statsKpiStreakEl.textContent = tr.statsStreakDays(streakDays);
+  if (statsKpiTotalEl) statsKpiTotalEl.textContent = formatMinutesHm(totalMins);
+
+  // Renderizar gráfico de barras de los últimos 7 días
+  if (statsBarsGridEl) {
+    statsBarsGridEl.innerHTML = "";
+    const now = new Date();
+    const todayLocalStr = toLocalDateKey(now);
+    const days7 = [];
+    let maxMins = goalMins;
+
+    for (let offset = 6; offset >= 0; offset--) {
+      const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - offset);
+      const k = toLocalDateKey(d);
+      const mins = historyMap[k] || 0;
+      if (mins > maxMins) maxMins = mins;
+      // Lunes = 0 ... Domingo = 6
+      const wdIdx = (d.getDay() + 6) % 7;
+      days7.push({
+        key: k,
+        mins,
+        label: tr.calWeekdays[wdIdx],
+        isToday: k === todayLocalStr
+      });
+    }
+
+    days7.forEach((item) => {
+      const col = document.createElement("div");
+      col.className = "stats-bar-col" + (item.isToday ? " is-today" : "") + (item.isToday && isBella ? " bella-theme" : "");
+
+      const heightPct = item.mins > 0
+        ? Math.min(100, Math.max(10, Math.round((item.mins / maxMins) * 100)))
+        : 0;
+
+      col.innerHTML = `
+        <span class="stats-bar-val">${escapeHtml(formatCompactChartMins(item.mins))}</span>
+        <div class="stats-bar-track" title="${escapeHtml(item.key)}: ${escapeHtml(formatMinutesHm(item.mins))}">
+          <div class="stats-bar-fill${isBella ? " bella-theme" : ""}" style="height: ${heightPct}%;"></div>
+        </div>
+        <span class="stats-bar-day">${escapeHtml(item.label)}</span>
+      `;
+      statsBarsGridEl.appendChild(col);
+    });
+  }
+}
+
+function updateStatsLanguageUI() {
+  const tr = t();
+  if (statsTitleText) statsTitleText.textContent = tr.statsModalTitle;
+  if (statsKpiTodayLabelEl) statsKpiTodayLabelEl.textContent = tr.statsKpiTodayLabel;
+  if (statsKpiStreakLabelEl) statsKpiStreakLabelEl.textContent = tr.statsKpiStreakLabel;
+  if (statsKpiTotalLabelEl) statsKpiTotalLabelEl.textContent = tr.statsKpiTotalLabel;
+  if (statsChartTitleEl) statsChartTitleEl.textContent = tr.statsChartTitle;
+  if (statsBackupTitleEl) statsBackupTitleEl.textContent = tr.statsBackupTitle;
+  if (btnFullExport) btnFullExport.textContent = tr.statsExportBtn;
+  if (btnFullImport) btnFullImport.textContent = tr.statsImportBtn;
+  if (fullImportFilenameEl && (!fullImportFile || !fullImportFile.files || !fullImportFile.files.length)) {
+    fullImportFilenameEl.textContent = tr.statsNoFile;
+  }
+  renderStatsModal();
+}
+
+function openStatsModal() {
+  if (!statsModalOverlay) return;
+  if (calModalOverlay && !calModalOverlay.classList.contains("hidden")) {
     closeCalendarModal();
+  }
+  updateStatsLanguageUI();
+  syncStatsCharacterTheme();
+  statsModalOverlay.classList.remove("hidden");
+}
+
+function closeStatsModal() {
+  if (!statsModalOverlay) return;
+  statsModalOverlay.classList.add("hidden");
+}
+
+if (pillHoy) {
+  pillHoy.addEventListener("click", openStatsModal);
+}
+
+if (btnCloseStats) {
+  btnCloseStats.addEventListener("click", closeStatsModal);
+}
+
+if (statsModalOverlay) {
+  statsModalOverlay.addEventListener("click", (e) => {
+    if (e.target === statsModalOverlay) {
+      closeStatsModal();
+    }
+  });
+}
+
+statsGoalChips.forEach((chip) => {
+  chip.addEventListener("click", () => {
+    setDailyGoalHours(Number(chip.dataset.goalHours || 4));
+    playCozyChime("switch");
+  });
+});
+
+// Copia de seguridad completa (.json): calendario, historial de horas, bloques, objetivo diario y nota
+function exportFullBackup() {
+  const historyMap = getStudyHistoryMap();
+  const payload = {
+    version: 2,
+    type: "pomodoro-cozy-full-backup",
+    exportedAt: new Date().toISOString(),
+    calendar: calendarData,
+    studyHistory: historyMap,
+    blocks: blocksQueue,
+    dailyGoalHours,
+    desktopNote: localStorage.getItem(DESKTOP_NOTE_KEY) || "",
+    preferences: {
+      lang: currentLang,
+      character: personatgeActual,
+      autoContinue,
+      calViewMode
+    }
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `pomodoro-cozy-backup-${toLocalDateKey(new Date())}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  escriureDialeg(() => t().fullBackupOk);
+}
+
+function applyImportedBackupData(parsed) {
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    throw new Error("Invalid backup object");
+  }
+
+  const isFullBackup = parsed.type === "pomodoro-cozy-full-backup" || parsed.version === 2 || parsed.studyHistory || parsed.blocks;
+
+  // 1. Restaurar calendario
+  if (parsed.calendar && typeof parsed.calendar === "object" && !Array.isArray(parsed.calendar)) {
+    calendarData = parsed.calendar;
+    saveCalendarData();
+  } else if (!isFullBackup) {
+    calendarData = parsed;
+    saveCalendarData();
+  }
+
+  // 2. Restaurar historial de horas estudiadas
+  if (parsed.studyHistory && typeof parsed.studyHistory === "object" && !Array.isArray(parsed.studyHistory)) {
+    Object.keys(parsed.studyHistory).forEach((dateStr) => {
+      if (/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
+        const mins = Math.max(0, Number(parsed.studyHistory[dateStr] || 0));
+        localStorage.setItem("pomodoro_cozy_" + dateStr, String(mins));
+      }
+    });
+    const todayIso = todayKey.replace("pomodoro_cozy_", "");
+    const todayLocal = toLocalDateKey(new Date());
+    minutsEstudiatsAvui = Math.max(
+      Number(localStorage.getItem(todayKey) || 0),
+      Number(parsed.studyHistory[todayIso] || 0),
+      Number(parsed.studyHistory[todayLocal] || 0)
+    );
+    localStorage.setItem(todayKey, String(minutsEstudiatsAvui));
+  }
+
+  // 3. Restaurar bloques de estudio
+  if (Array.isArray(parsed.blocks) && parsed.blocks.length > 0) {
+    aturarTemporitzador();
+    blocksQueue = parsed.blocks;
+    activeBlockIndex = Math.max(0, blocksQueue.findIndex((b) => !b.done));
+    if (activeBlockIndex === -1) activeBlockIndex = 0;
+    saveBlocksQueue();
+    const blk = getCurrentBlock();
+    modo = "estudio";
+    segonsTotals = blk.studyMin * 60;
+    segonsRestants = segonsTotals;
+    syncModeTabsVisual();
+    actualitzarBloqueUI();
+    actualitzarPantalla();
+    saveTimerState();
+  }
+
+  // 4. Restaurar objetivo diario
+  if (parsed.dailyGoalHours != null && !Number.isNaN(Number(parsed.dailyGoalHours))) {
+    dailyGoalHours = Math.max(1, Math.min(12, Number(parsed.dailyGoalHours)));
+    localStorage.setItem(DAILY_GOAL_KEY, String(dailyGoalHours));
+  }
+
+  // 5. Restaurar nota de escritorio si existe
+  if (typeof parsed.desktopNote === "string") {
+    localStorage.setItem(DESKTOP_NOTE_KEY, parsed.desktopNote);
+  }
+
+  // 6. Refrescar toda la interfaz
+  actualitzarTempsAvui();
+  renderCalendarGrid();
+  renderSelectedDayPanel();
+  renderWeeklyBoard();
+  renderStatsModal();
+}
+
+if (btnFullExport) {
+  btnFullExport.addEventListener("click", exportFullBackup);
+}
+
+if (btnFullImport && fullImportFile) {
+  btnFullImport.addEventListener("click", () => {
+    fullImportFile.click();
+  });
+
+  fullImportFile.addEventListener("change", (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    if (fullImportFilenameEl) {
+      fullImportFilenameEl.textContent = file.name;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result || "{}"));
+        applyImportedBackupData(parsed);
+        playCozyChime("switch");
+        escriureDialeg(() => t().fullRestoreOk);
+      } catch (err) {
+        escriureDialeg(() => t().fullRestoreErr);
+      } finally {
+        fullImportFile.value = "";
+      }
+    };
+    reader.readAsText(file);
+  });
+}
+
+// ============================================================================
+// ATAJOS DE TECLADO GLOBALES (Espacio, R, M, C, S, Esc)
+// ============================================================================
+document.addEventListener("keydown", (e) => {
+  const tag = e.target && e.target.tagName ? e.target.tagName.toLowerCase() : "";
+  const isTyping =
+    tag === "input" ||
+    tag === "textarea" ||
+    tag === "select" ||
+    Boolean(e.target && e.target.isContentEditable);
+
+  if (e.key === "Escape") {
+    if (statsModalOverlay && !statsModalOverlay.classList.contains("hidden")) {
+      closeStatsModal();
+      return;
+    }
+    if (calModalOverlay && !calModalOverlay.classList.contains("hidden")) {
+      closeCalendarModal();
+      return;
+    }
+    if (addBlockForm && !addBlockForm.classList.contains("hidden")) {
+      addBlockForm.classList.add("hidden");
+      return;
+    }
+    if (phaseAlertBanner && phaseAlertBanner.classList.contains("show")) {
+      phaseAlertBanner.classList.remove("show");
+    }
+    return;
+  }
+
+  if (isTyping || e.ctrlKey || e.metaKey || e.altKey) return;
+
+  if (e.code === "Space" || e.key === " ") {
+    e.preventDefault();
+    btnIniciar.click();
+    return;
+  }
+
+  const keyLower = (e.key || "").toLowerCase();
+  if (keyLower === "r") {
+    e.preventDefault();
+    btnReiniciar.click();
+  } else if (keyLower === "m") {
+    e.preventDefault();
+    btnMuteAll.click();
+  } else if (keyLower === "c") {
+    e.preventDefault();
+    if (calModalOverlay && !calModalOverlay.classList.contains("hidden")) {
+      closeCalendarModal();
+    } else {
+      openCalendarModal();
+    }
+  } else if (keyLower === "s") {
+    e.preventDefault();
+    if (statsModalOverlay && !statsModalOverlay.classList.contains("hidden")) {
+      closeStatsModal();
+    } else {
+      openStatsModal();
+    }
   }
 });
 
@@ -3407,15 +4004,8 @@ calImportFile.addEventListener("change", (e) => {
   reader.onload = () => {
     try {
       const parsed = JSON.parse(String(reader.result || "{}"));
-      const imported = parsed.calendar && typeof parsed.calendar === "object" ? parsed.calendar : parsed;
-      if (!imported || typeof imported !== "object" || Array.isArray(imported)) {
-        throw new Error("Invalid format");
-      }
-      calendarData = imported;
-      saveCalendarData();
-      renderCalendarGrid();
-      renderSelectedDayPanel();
-      escriureDialeg(() => t().calRestoreOk);
+      applyImportedBackupData(parsed);
+      escriureDialeg(() => (parsed.type === "pomodoro-cozy-full-backup" || parsed.version === 2) ? t().fullRestoreOk : t().calRestoreOk);
     } catch (err) {
       escriureDialeg(() => t().calRestoreErr);
     } finally {
@@ -3450,3 +4040,11 @@ if (typeof restoredDialogueResolver === "function") {
 }
 updateTodayCalendarBadge();
 syncCalendarCharacterTheme();
+syncStatsCharacterTheme();
+
+// Registro del Service Worker (sw.js) para soporte 100% Offline en servidor web / GitHub Pages
+if ("serviceWorker" in navigator && (window.location.protocol === "https:" || window.location.protocol === "http:")) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  });
+}
