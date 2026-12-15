@@ -1127,6 +1127,22 @@ body.mode-alfa .window-alpha {
   background: #f4efe2;
 }
 
+.block-item.has-saved {
+  border-color: #e2b857;
+  background: #fff9ec;
+}
+
+.block-item-saved {
+  display: inline-block;
+  margin-left: 5px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #fdecc2;
+  color: #8a5600;
+  font-size: 0.66rem;
+  font-weight: 900;
+}
+
 .block-item-main {
   display: flex;
   align-items: center;

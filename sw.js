@@ -1,4 +1,4 @@
-const CACHE_NAME = "pomodoro-cozy-cache-v19";
+const CACHE_NAME = "pomodoro-cozy-cache-v20";
 
 const CORE_ASSETS = [
   "./",
