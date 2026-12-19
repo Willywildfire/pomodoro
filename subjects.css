@@ -1,4 +1,11 @@
-#subjectPick{font:800 .86rem Nunito,system-ui;color:#594535;border:2px solid;background:#fffdf6;border-radius:20px;max-width:95%;padding:5px 12px;margin:6px auto 0;cursor:pointer}
+#active-subject{font-size:.84rem;font-weight:800;color:#386b54;overflow-wrap:anywhere;margin:0 0 7px}
+.subject-field{display:grid;gap:4px;text-align:left;font-size:.8rem;font-weight:800}
+.blocks-list{max-height:190px}
+.block-item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 8px}
+.block-subject{grid-column:1/-1;width:100%;min-width:0;border:1.5px solid #dfd2bb;background:#fffdf6;color:#725e49;border-radius:9px;font:800 .8rem Nunito,system-ui;padding:5px 8px;cursor:pointer;text-overflow:ellipsis}
+.block-subject.linked{background:#e2f2e8;border-color:#accfb8;color:#30563f}
+.block-subject:disabled{cursor:default}
+@media(pointer:coarse){.block-subject{min-height:40px}}
 #library:hover{background:#ffefd8}
 #subjects{position:fixed;inset:0;width:100%;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:none;overflow:auto;overscroll-behavior:contain;color:#49392e;background:radial-gradient(circle at 85% 0,#e1efda,transparent 32rem),#faf4e5;font:700 16px/1.45 Nunito,system-ui;text-align:left;overflow-wrap:anywhere}
 #subjects *{box-sizing:border-box}

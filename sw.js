@@ -1,14 +1,14 @@
-const CACHE_NAME = "pomodoro-cozy-cache-v22";
+const CACHE_NAME = "pomodoro-cozy-cache-v23";
 
 const CORE_ASSETS = [
-  "./", "./subjects.js?v=22", "./subjects.css?v=22",
+  "./", "./subjects.js?v=23", "./subjects.css?v=23",
   "./index.html",
   "./styles.css",
-  "./styles.css?v=22",
+  "./styles.css?v=23",
   "./canela-esquerra.css",
-  "./canela-esquerra.css?v=22",
+  "./canela-esquerra.css?v=23",
   "./app.js",
-  "./app.js?v=22",
+  "./app.js?v=23",
   "./manifest.json",
   "./manifest.json?v=19",
   "./apple-touch-icon.png",

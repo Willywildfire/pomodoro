@@ -17,9 +17,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=22" />
-  <link rel="stylesheet" href="canela-esquerra.css?v=22" />
-<link rel="stylesheet" href="subjects.css?v=22">
+  <link rel="stylesheet" href="styles.css?v=23" />
+  <link rel="stylesheet" href="canela-esquerra.css?v=23" />
+<link rel="stylesheet" href="subjects.css?v=23">
 </head>
 <body>
   <!-- Puente nativo HTML5 Audio para mantener el sonido activo con pantalla bloqueada o en segundo plano en iPad -->
@@ -408,7 +408,6 @@
         <button id="tab-descanso" class="tab" type="button">🌙 DESCANS</button>
       </div>
 
-      <select id="subjectPick" aria-label="Assignatura del bloc"></select>
       <div id="timer-display" class="timer-display">50:00</div>
 
       <div class="progress-track">
@@ -420,6 +419,7 @@
         <span id="badge-config" class="badge-config">50/10 min</span>
       </p>
 
+      <div id="active-subject" hidden></div>
       <!-- Presets rápidos para el bloque actual -->
       <div class="presets-row" role="group" aria-label="Presets de temps ràpids">
         <span id="presets-label" class="preset-label">Presets:</span>
@@ -475,6 +475,7 @@
             <button class="mini-chip" data-study="120" data-break="5" type="button">2h + 5m</button>
             <button class="mini-chip" data-study="50" data-break="0" type="button">50m + 0m</button>
           </div>
+          <label class="subject-field"><span id="subject-label">Assignatura del bloc</span><select id="new-subject" class="block-subject"></select></label>
           <div class="add-form-fields">
             <label>
               <span id="label-new-name">Assignatura / Tema</span>
@@ -708,7 +709,7 @@
   </div>
 
   <dialog id="subjects" aria-label="Les meves assignatures"><header><button id="backList">‹ Assignatures</button><button id="mini"></button></header><article></article><output role="status"></output></dialog>
-  <script src="subjects.js?v=22"></script>
-  <script src="app.js?v=22"></script>
+  <script src="subjects.js?v=23"></script>
+  <script src="app.js?v=23"></script>
 </body>
 </html>

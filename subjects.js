@@ -1,11 +1,11 @@
 const school = (() => {
   const key='pomodoro_cozy_subjects_v1', $=id=>document.getElementById(id)
-  const box=$('subjects'), page=box.querySelector('article'), pick=$('subjectPick'), toast=box.querySelector('output')
+  const box=$('subjects'), page=box.querySelector('article'), toast=box.querySelector('output')
   const colors=['#ffb6bf','#90d3b4','#a3ccf0','#f5cd79','#c7b3ed','#ffa882','#80d7dc','#ddbda7']
   const states=['Pendent','A mitges','Dominat']
   const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
   const safe=url=>{try{return ['http:','https:'].includes(new URL(url).protocol)}catch{return false}}
-  let db={items:[],selected:''}, current=null, archived=false, week=false, timeout
+  let db={items:[]}, current=null, archived=false, week=false, timeout
   function save(){
     try{localStorage.setItem(key,JSON.stringify(db))}
     catch{alert("No s'han pogut desar les assignatures. Exporta una còpia de seguretat.")}
@@ -14,17 +14,12 @@ const school = (() => {
     if(!Array.isArray(data.items)||!data.items.every(s=>typeof s.name==='string' && typeof s.id==='string' &&
       Array.isArray(s.topics)&&s.topics.every(t=>typeof t.group==='string'&&typeof t.name==='string'&&states[t.state]) &&
       Array.isArray(s.links)&&s.links.every(l=>safe(l.url))&&Array.isArray(s.log)&&s.log.every(x=>Number.isFinite(x.time)&&Number.isFinite(x.min))))throw Error('Assignatures no vàlides')
-    db=data
+    db=data;delete db.selected
     refresh()
     save()
   }
   function refresh(){
-    pick.replaceChildren(new Option('Sense assignatura',''))
-    for(const s of db.items)if(!s.archived)pick.add(new Option(s.name,s.id))
-    pick.add(new Option('＋ Nova assignatura','+'))
-    pick.value=db.selected
-    if(pick.selectedIndex<0) pick.selectedIndex=0
-    pick.style.borderColor=colors[db.items.find(s=>s.id===pick.value)?.color]||'#e3d9c1'
+    document.dispatchEvent(new Event('subjects-updated'))
   }
   function stamp(msg){
     toast.textContent='✿  '+msg
@@ -40,8 +35,9 @@ const school = (() => {
     const min=entries.reduce((a,x)=>a+x.min,0), n=entries.length
     return {min,label:duration(min)+' · '+n+' pomodoro'+(n===1?'':'s')}
   }
-  function credit(min,time){
-    const s=db.items.find(x=>x.id===db.selected&&!x.archived)
+  function credit(block,time){
+    const min=block.studyMin
+    const s=db.items.find(x=>x.id===block.subjectId)
     if(!s)return
     s.log.push({min:Number(min),time})
     save()
@@ -180,7 +176,7 @@ const school = (() => {
   }
   function create(){
     $('backList').hidden=false
-    page.innerHTML=`<section><form id="newSubject"><h1>Nova assignatura</h1><label>Nom<input required pattern=".*\\S.*" maxlength="60" name="title" placeholder="Ex. Història de l’art"></label>Color${palette(db.items.length%colors.length)}<button class="primary">Crea i selecciona</button></form></section>`
+    page.innerHTML=`<section><form id="newSubject"><h1>Nova assignatura</h1><label>Nom<input required pattern=".*\\S.*" maxlength="60" name="title" placeholder="Ex. Història de l’art"></label>Color${palette(db.items.length%colors.length)}<button class="primary">Crea l’assignatura</button></form></section>`
     page.querySelector('input').focus()
   }
   function record(s){
@@ -237,7 +233,6 @@ const school = (() => {
     if(form.id==='newSubject'&&name){
       const s={name,color:Number(data.get('color')),id:Date.now().toString(),topics:[],links:[],log:[]}
       db.items.push(s)
-      db.selected=s.id
       archived=false
       refresh()
       detail(s)
@@ -264,10 +259,9 @@ const school = (() => {
       case 'open': detail(db.items[b.dataset.index]);box.scrollTop=0;break
       case 'week':case 'total':week=b.dataset.act==='week';list();break
       case 'archiveView':archived=!archived;list();break
-      case 'study':db.selected=s.id;box.close();break
+      case 'study':box.close();studySubject(s.id);break
       case 'archive':
         s.archived=!s.archived
-        if(db.selected===s.id)db.selected=''
         archived=false
         list()
         stamp(s.archived?'Assignatura arxivada':'Assignatura recuperada')
@@ -293,13 +287,6 @@ const school = (() => {
   $('library').onclick=()=>{archived=false;list();box.showModal();box.scrollTop=0}
   $('mini').onclick=()=>box.close()
   $('backList').onclick=()=>{list();box.scrollTop=0}
-  pick.onchange=()=>{
-    if(pick.value==='+'){refresh();current=null;box.showModal();create();return}
-    db.selected=pick.value
-    save()
-    refresh()
-  }
-  refresh()
   try{const raw=localStorage.getItem(key);if(raw)restore(JSON.parse(raw))}catch{alert("No s'han pogut llegir les assignatures.")}
   return {data:()=>db,restore,credit,clock(time,mode){$('mini').textContent='← '+(mode==='estudio'?'Estudi':'Descans')+' · '+time}}
 })()

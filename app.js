@@ -141,8 +141,8 @@ const I18N = {
     plannerTitle: "Pla de blocs",
     addBlockBtn: "+ Afegir bloc",
     quickLabel: "Ràpid:",
-    newNameLabel: "Assignatura / Tema",
-    newNamePlaceholder: "Ex. Fisiologia",
+    newNameLabel: "Tema (opcional)",
+    newNamePlaceholder: "Ex. Tema 1",
     cancel: "Cancel·lar",
     saveBlock: "✓ Afegir a la cua",
     moveUpTip: "Pujar bloc",
@@ -277,8 +277,8 @@ const I18N = {
     plannerTitle: "Plan de bloques",
     addBlockBtn: "+ Añadir bloque",
     quickLabel: "Rápido:",
-    newNameLabel: "Asignatura / Tema",
-    newNamePlaceholder: "Ej. Fisiología",
+    newNameLabel: "Tema (opcional)",
+    newNamePlaceholder: "Ej. Tema 1",
     cancel: "Cancelar",
     saveBlock: "✓ Añadir a la cola",
     moveUpTip: "Subir bloque",
@@ -635,7 +635,7 @@ function restoreTimerState() {
         safetySteps++;
         const stepBlk = getCurrentBlock();
         if (modo === "estudio") {
-          school.credit(stepBlk.studyMin, targetEnd);
+          school.credit(stepBlk, targetEnd);
           minutsEstudiatsAvui += stepBlk.studyMin;
           localStorage.setItem(todayKey, String(minutsEstudiatsAvui));
           stepBlk.done = true;
@@ -2259,7 +2259,54 @@ function updatePlannerSummary() {
   plannerSummaryEl.textContent = tr.plannerPendingSummary(durStr, endClock);
 }
 
+const subjectDraft = document.getElementById('new-subject');
+const subjectOf = blk => school.data().items.find(s => s.id === blk.subjectId);
+function fillSubjects(select, id) {
+  const ca = currentLang === 'ca';
+  select.replaceChildren(new Option(ca ? 'Sense assignatura' : 'Sin asignatura', ''));
+  for (const s of school.data().items) {
+    if (!s.archived || s.id === id) {
+      select.add(new Option(s.name + (s.archived ? (ca?' (arxivada)':' (archivada)') : ''), s.id));
+    }
+  }
+  select.value = id || '';
+  if (select.selectedIndex < 0) select.selectedIndex = 0;
+  select.title = select.selectedOptions[0].text;
+  select.classList.toggle('linked', !!select.value);
+}
+
+function studySubject(id) {
+  const blk = getCurrentBlock();
+  if (!blk.done && modo === 'estudio' && (!blk.subjectId || blk.subjectId === id)) {
+    blk.subjectId = id;
+    saveBlocksQueue();
+    actualitzarBloqueUI();
+    display.scrollIntoView({block:'nearest'});
+  } else {
+    addBlockForm.classList.remove('hidden');
+    fillSubjects(subjectDraft, id);
+    newBlockNameInput.focus();
+    addBlockForm.scrollIntoView({block:'nearest'});
+  }
+}
+
+function showActiveSubject() {
+  const el = document.getElementById('active-subject');
+  const subject = subjectOf(getCurrentBlock());
+  el.hidden = !subject;
+  el.textContent = subject ? '📚 ' + subject.name : '';
+}
+
+document.addEventListener('subjects-updated', () => {
+  fillSubjects(subjectDraft, subjectDraft.value);
+  showActiveSubject();
+  renderBlocksList();
+});
+
 function actualitzarBloqueUI() {
+  document.getElementById('subject-label').textContent = currentLang==='ca' ? 'Assignatura del bloc' : 'Asignatura del bloque';
+  fillSubjects(subjectDraft, subjectDraft.value);
+  showActiveSubject();
   const blk = getCurrentBlock();
   const tr = t();
   const totalBloques = blocksQueue.length;
@@ -2360,8 +2407,20 @@ function renderBlocksList() {
       </div>
     `;
 
+    const select = document.createElement('select');
+    select.className = 'block-subject';
+    select.setAttribute('aria-label', (currentLang==='ca'?'Assignatura del bloc ':'Asignatura del bloque ') + (idx+1));
+    fillSubjects(select, blk.subjectId);
+    select.disabled = !!blk.done;
+    select.onchange = () => {
+      blk.subjectId = select.value;
+      saveBlocksQueue();
+      fillSubjects(select, blk.subjectId);
+      showActiveSubject();
+    };
+    li.appendChild(select);
     li.addEventListener("click", (e) => {
-      if (e.target.closest(".block-item-actions")) return;
+      if (e.target.closest(".block-item-actions, select")) return;
       seleccionarBloque(idx);
     });
 
@@ -2511,7 +2570,7 @@ function canviarModo(nouModo, completat = false, carryOverMs = 0) {
 
   if (completat) {
     if (modo === "estudio") {
-      school.credit(prevBlk.studyMin, Date.now() - carryOverMs);
+      school.credit(prevBlk, Date.now() - carryOverMs);
       minutsEstudiatsAvui += prevBlk.studyMin;
       localStorage.setItem(todayKey, String(minutsEstudiatsAvui));
       actualitzarTempsAvui();
@@ -2734,12 +2793,14 @@ btnIniciar.addEventListener("click", () => {
     Notification.requestPermission().catch(() => {});
   }
 
-  if (blocksQueue.every((b) => b.done)) {
+  if (modo === "estudio" && blocksQueue.every((b) => b.done)) {
     blocksQueue.forEach((b) => {
       b.done = false;
       clearBlockSavedProgress(b);
     });
     activeBlockIndex = 0;
+    loadBlockIntoTimer(getCurrentBlock());
+    actualitzarPantalla();
     saveBlocksQueue();
     actualitzarBloqueUI();
   }
@@ -2833,11 +2894,13 @@ btnSaveNewBlock.addEventListener("click", () => {
   blocksQueue.push({
     id: Date.now(),
     name,
+    subjectId: subjectDraft.value,
     studyMin,
     breakMin,
     done: false
   });
   saveBlocksQueue();
+  subjectDraft.value = "";
   newBlockNameInput.value = "";
   addBlockForm.classList.add("hidden");
   actualitzarBloqueUI();
@@ -3198,7 +3261,7 @@ function renderWeeklyBoard() {
           const cleanName = tk.text.slice(0, 32);
           blocksQueue.push({
             id: Date.now(),
-            name: cleanName,
+            name: cleanName, subjectId: tk.subjectId || "",
             studyMin: 50,
             breakMin: 10,
             done: false
@@ -3440,7 +3503,7 @@ function renderSelectedDayPanel() {
         const cleanName = tk.text.slice(0, 32);
         blocksQueue.push({
           id: Date.now(),
-          name: cleanName,
+          name: cleanName, subjectId: tk.subjectId || "",
           studyMin: 50,
           breakMin: 10,
           done: false
