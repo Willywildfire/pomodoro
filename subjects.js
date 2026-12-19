@@ -166,9 +166,10 @@ const school = (() => {
       <div class="track split">${rows.map(r=>`<i style="background:${r.c};width:${100*r.min/(total||1)}%" title="${esc(r.s.name)}"></i>`).join('')}</div>
       <div class="legend">${rows.filter(r=>r.min).map(r=>`<span><b style="color:${r.c}">●</b> ${esc(r.s.name)} · ${Math.round(100*r.min/total)}%</span>`).join('')||'Els blocs d’estudi completats apareixeran aquí.'}</div></section>
       <div class="row"><h2>${archived?'Arxivades':'En curs'} · ${items.length}</h2>${action('archiveView',archived?'Veure actives':'Arxivades ('+db.items.filter(x=>x.archived).length+')')}</div>
-      <div class="cards">${rows.map(({s,c,label})=>`<button class="sheet" style="--tone:${c}" data-act="open" data-index="${db.items.indexOf(s)}">
+      <div class="cards">${rows.map(({s,c,label})=>`<div class="sheet subject-card" style="--tone:${c}"><button type="button" class="card-details" data-act="open" data-index="${db.items.indexOf(s)}">
       <strong><em>${esc(Array.from(s.name)[0])}</em>${esc(s.name)}</strong>
-      ${label}${progress(s)}${exam(s)}</button>`).join('')}</div>
+      ${label}${progress(s)}${exam(s)}</button>
+      ${archived?"":`<button type="button" class="queue-add" data-act="queue" data-index="${db.items.indexOf(s)}" aria-label="Afegeix ${esc(s.name)} als blocs">＋ Afegeix als blocs</button>`}</div>`).join('')}</div>
       ${items.length?'':archived?'<section>Encara no hi ha assignatures arxivades.</section>':`<section class="empty"><img src="icon-192.png?v=19" width="104" alt=""><h2>Què vols estudiar?</h2><p>Crea la primera assignatura per organitzar el temari i comptar els pomodoros.</p>${action('new','＋ Crea una assignatura','primary')}</section>`}`
   }
   function palette(i){
@@ -192,7 +193,7 @@ const school = (() => {
     current=s
     $('backList').hidden=false
     const field=(k,title,attrs='')=>`<label>${title}<input data-field="${k}" value="${esc(s[k]||'')}" ${attrs}></label>`
-    page.innerHTML=`<div class="row"><h1 id="subjectTitle">${esc(s.name)}</h1>${s.archived?'':action('study','▶ Estudiar això','primary')}</div>
+    page.innerHTML=`<div class="row"><h1 id="subjectTitle">${esc(s.name)}</h1>${s.archived?'':action('study',isRunning?'＋ Afegeix als blocs':'▶ Estudiar això','primary')}</div>
     <div class="columns"><div>
     <section style="--tone:${colors[s.color]||colors[0]}" class="sheet"><div id="record">${record(s)}</div>
     ${field('goal','Objectiu total en hores','type="number" min="0" max="9999" step="0.25"')}
@@ -259,7 +260,13 @@ const school = (() => {
       case 'open': detail(db.items[b.dataset.index]);box.scrollTop=0;break
       case 'week':case 'total':week=b.dataset.act==='week';list();break
       case 'archiveView':archived=!archived;list();break
-      case 'study':box.close();studySubject(s.id);break
+      case 'queue': {
+        const subject=db.items[b.dataset.index]
+        appendSubjectBlock(subject)
+        stamp('Bloc '+blocksQueue.length+' · '+subject.name+' · 50 min + 10 min')
+        return
+      }
+      case 'study':box.close();appendSubjectBlock(s,true);return
       case 'archive':
         s.archived=!s.archived
         archived=false
@@ -288,6 +295,6 @@ const school = (() => {
   $('mini').onclick=()=>box.close()
   $('backList').onclick=()=>{list();box.scrollTop=0}
   try{const raw=localStorage.getItem(key);if(raw)restore(JSON.parse(raw))}catch{alert("No s'han pogut llegir les assignatures.")}
-  return {data:()=>db,restore,credit,clock(time,mode){$('mini').textContent='← '+(mode==='estudio'?'Estudi':'Descans')+' · '+time}}
+  return {color:s=>colors[s.color]||colors[0],data:()=>db,restore,credit,clock(time,mode){$('mini').textContent='← '+(mode==='estudio'?'Estudi':'Descans')+' · '+time}}
 })()
 

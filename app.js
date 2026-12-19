@@ -141,7 +141,7 @@ const I18N = {
     plannerTitle: "Pla de blocs",
     addBlockBtn: "+ Afegir bloc",
     quickLabel: "Ràpid:",
-    newNameLabel: "Tema (opcional)",
+    newNameLabel: "Nom del bloc",
     newNamePlaceholder: "Ex. Tema 1",
     cancel: "Cancel·lar",
     saveBlock: "✓ Afegir a la cua",
@@ -277,7 +277,7 @@ const I18N = {
     plannerTitle: "Plan de bloques",
     addBlockBtn: "+ Añadir bloque",
     quickLabel: "Rápido:",
-    newNameLabel: "Tema (opcional)",
+    newNameLabel: "Nombre del bloque",
     newNamePlaceholder: "Ej. Tema 1",
     cancel: "Cancelar",
     saveBlock: "✓ Añadir a la cola",
@@ -2259,54 +2259,22 @@ function updatePlannerSummary() {
   plannerSummaryEl.textContent = tr.plannerPendingSummary(durStr, endClock);
 }
 
-const subjectDraft = document.getElementById('new-subject');
-const subjectOf = blk => school.data().items.find(s => s.id === blk.subjectId);
-function fillSubjects(select, id) {
-  const ca = currentLang === 'ca';
-  select.replaceChildren(new Option(ca ? 'Sense assignatura' : 'Sin asignatura', ''));
-  for (const s of school.data().items) {
-    if (!s.archived || s.id === id) {
-      select.add(new Option(s.name + (s.archived ? (ca?' (arxivada)':' (archivada)') : ''), s.id));
-    }
-  }
-  select.value = id || '';
-  if (select.selectedIndex < 0) select.selectedIndex = 0;
-  select.title = select.selectedOptions[0].text;
-  select.classList.toggle('linked', !!select.value);
+function appendSubjectBlock(subject, start = false) {
+  const block = {
+    id: Math.max(Date.now(), ...blocksQueue.map(b => Number(b.id) + 1 || 0)),
+    name: subject.name, subjectId: subject.id, studyMin: 50, breakMin: 10, done: false
+  };
+  blocksQueue.push(block);
+  saveBlocksQueue();
+  if (start && !isRunning) seleccionarBloque(blocksQueue.length - 1);
+  else actualitzarBloqueUI();
+  blocksListEl.scrollTop = blocksListEl.scrollHeight;
+  if (start) blocksListEl.scrollIntoView({block:'nearest'});
 }
 
-function studySubject(id) {
-  const blk = getCurrentBlock();
-  if (!blk.done && modo === 'estudio' && (!blk.subjectId || blk.subjectId === id)) {
-    blk.subjectId = id;
-    saveBlocksQueue();
-    actualitzarBloqueUI();
-    display.scrollIntoView({block:'nearest'});
-  } else {
-    addBlockForm.classList.remove('hidden');
-    fillSubjects(subjectDraft, id);
-    newBlockNameInput.focus();
-    addBlockForm.scrollIntoView({block:'nearest'});
-  }
-}
-
-function showActiveSubject() {
-  const el = document.getElementById('active-subject');
-  const subject = subjectOf(getCurrentBlock());
-  el.hidden = !subject;
-  el.textContent = subject ? '📚 ' + subject.name : '';
-}
-
-document.addEventListener('subjects-updated', () => {
-  fillSubjects(subjectDraft, subjectDraft.value);
-  showActiveSubject();
-  renderBlocksList();
-});
+document.addEventListener('subjects-updated', renderBlocksList);
 
 function actualitzarBloqueUI() {
-  document.getElementById('subject-label').textContent = currentLang==='ca' ? 'Assignatura del bloc' : 'Asignatura del bloque';
-  fillSubjects(subjectDraft, subjectDraft.value);
-  showActiveSubject();
   const blk = getCurrentBlock();
   const tr = t();
   const totalBloques = blocksQueue.length;
@@ -2407,20 +2375,14 @@ function renderBlocksList() {
       </div>
     `;
 
-    const select = document.createElement('select');
-    select.className = 'block-subject';
-    select.setAttribute('aria-label', (currentLang==='ca'?'Assignatura del bloc ':'Asignatura del bloque ') + (idx+1));
-    fillSubjects(select, blk.subjectId);
-    select.disabled = !!blk.done;
-    select.onchange = () => {
-      blk.subjectId = select.value;
-      saveBlocksQueue();
-      fillSubjects(select, blk.subjectId);
-      showActiveSubject();
-    };
-    li.appendChild(select);
+    const subject = school.data().items.find(s => s.id === blk.subjectId);
+    if (subject) {
+      li.classList.add('subject-block');
+      li.style.setProperty('--tone', school.color(subject));
+      li.title = subject.name;
+    }
     li.addEventListener("click", (e) => {
-      if (e.target.closest(".block-item-actions, select")) return;
+      if (e.target.closest(".block-item-actions")) return;
       seleccionarBloque(idx);
     });
 
@@ -2894,13 +2856,11 @@ btnSaveNewBlock.addEventListener("click", () => {
   blocksQueue.push({
     id: Date.now(),
     name,
-    subjectId: subjectDraft.value,
     studyMin,
     breakMin,
     done: false
   });
   saveBlocksQueue();
-  subjectDraft.value = "";
   newBlockNameInput.value = "";
   addBlockForm.classList.add("hidden");
   actualitzarBloqueUI();
