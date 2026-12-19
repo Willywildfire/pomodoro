@@ -17,8 +17,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=20" />
-  <link rel="stylesheet" href="canela-esquerra.css?v=20" />
+  <link rel="stylesheet" href="styles.css?v=21" />
+  <link rel="stylesheet" href="canela-esquerra.css?v=21" />
+<link rel="stylesheet" href="subjects.css?v=21">
 </head>
 <body>
   <!-- Puente nativo HTML5 Audio para mantener el sonido activo con pantalla bloqueada o en segundo plano en iPad -->
@@ -37,7 +38,7 @@
   <main class="escena-pomodoro">
     <!-- Barra superior -->
     <header class="top-bar">
-      <div class="pill"><img src="apple-touch-icon.png?v=19" alt="Bella" width="22" height="22" style="border-radius: 6px; object-fit: cover; display: block;" /> Pomodoro Cozy</div>
+      <button id="library" class="pill" title="Les meves assignatures" aria-haspopup="dialog"><img src="apple-touch-icon.png?v=19" alt="Bella" width="22" height="22" style="border-radius: 6px; object-fit: cover; display: block;" /> Pomodoro Cozy 📖</button>
       <button id="pill-hoy" class="pill pill-hoy-btn" type="button" title="Obrir estadístiques i progrés diari">
         <span class="hoy-top-line">⏳ <span id="hoy-label">Avui:</span> <strong id="hoy-tiempo">0h 00m</strong> <span id="hoy-goal-target" class="hoy-goal-target">/ 4h</span></span>
         <span class="hoy-mini-bar-track" aria-hidden="true"><span id="hoy-mini-bar-fill" class="hoy-mini-bar-fill"></span></span>
@@ -407,6 +408,7 @@
         <button id="tab-descanso" class="tab" type="button">🌙 DESCANS</button>
       </div>
 
+      <select id="subjectPick" aria-label="Assignatura del bloc"></select>
       <div id="timer-display" class="timer-display">50:00</div>
 
       <div class="progress-track">
@@ -705,6 +707,8 @@
     </div>
   </div>
 
-  <script src="app.js?v=20"></script>
+  <dialog id="subjects" aria-label="Les meves assignatures"><header><button id="backList">‹ Assignatures</button><button id="mini"></button></header><article></article><output role="status"></output></dialog>
+  <script src="subjects.js?v=21"></script>
+  <script src="app.js?v=21"></script>
 </body>
 </html>

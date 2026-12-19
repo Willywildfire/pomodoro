@@ -635,6 +635,7 @@ function restoreTimerState() {
         safetySteps++;
         const stepBlk = getCurrentBlock();
         if (modo === "estudio") {
+          school.credit(stepBlk.studyMin, targetEnd);
           minutsEstudiatsAvui += stepBlk.studyMin;
           localStorage.setItem(todayKey, String(minutsEstudiatsAvui));
           stepBlk.done = true;
@@ -2412,6 +2413,7 @@ function actualitzarPantalla() {
   }
 
   display.textContent = formattedTime;
+  school.clock(formattedTime, modo);
   const modeIcon = modo === "estudio" ? "📖" : "🌙";
   document.title = `${titleFlashPrefix}${modeIcon} ${formattedTime} · Pomodoro Cozy`;
 
@@ -2509,6 +2511,7 @@ function canviarModo(nouModo, completat = false, carryOverMs = 0) {
 
   if (completat) {
     if (modo === "estudio") {
+      school.credit(prevBlk.studyMin, Date.now() - carryOverMs);
       minutsEstudiatsAvui += prevBlk.studyMin;
       localStorage.setItem(todayKey, String(minutsEstudiatsAvui));
       actualitzarTempsAvui();
@@ -3856,6 +3859,7 @@ function exportFullBackup() {
     exportedAt: new Date().toISOString(),
     calendar: calendarData,
     studyHistory: historyMap,
+    subjects: school.data(),
     blocks: blocksQueue,
     dailyGoalHours,
     desktopNote: localStorage.getItem(DESKTOP_NOTE_KEY) || "",
@@ -3883,6 +3887,7 @@ function applyImportedBackupData(parsed) {
 
   const isFullBackup = parsed.type === "pomodoro-cozy-full-backup" || parsed.version === 2 || parsed.studyHistory || parsed.blocks;
 
+  if (isFullBackup && parsed.subjects) school.restore(parsed.subjects);
   // 1. Restaurar calendario
   if (parsed.calendar && typeof parsed.calendar === "object" && !Array.isArray(parsed.calendar)) {
     calendarData = parsed.calendar;
@@ -3982,6 +3987,7 @@ if (btnFullImport && fullImportFile) {
 // ATAJOS DE TECLADO GLOBALES (Espacio, R, M, C, S, Esc)
 // ============================================================================
 document.addEventListener("keydown", (e) => {
+  if (document.getElementById("subjects").open || e.target.closest("#library")) return;
   const tag = e.target && e.target.tagName ? e.target.tagName.toLowerCase() : "";
   const isTyping =
     tag === "input" ||
