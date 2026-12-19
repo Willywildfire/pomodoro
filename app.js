@@ -3881,6 +3881,7 @@ function exportFullBackup() {
 }
 
 function applyImportedBackupData(parsed) {
+  if(parsed?.assignatures) throw Error("Importa des de Les meves assignatures");
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
     throw new Error("Invalid backup object");
   }

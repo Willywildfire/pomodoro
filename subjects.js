@@ -46,16 +46,112 @@ const school = (() => {
     s.log.push({min:Number(min),time})
     save()
     if(box.open){
-      if(!current && !$('newSubject'))list()
+      if(!current && !$('newSubject') && !$('acceptPlan'))list()
       else if(current===s) $('record').innerHTML=record(s)
       stamp(s.name+' · +'+min+' min')
     }
   }
-  function exam(s){
+  const normalize=x=>x.trim().replace(/\s+/g,' ').normalize('NFC').toLocaleLowerCase('ca')
+  const today=()=>toLocalDateKey(new Date())
+  const pretty=d=>d.split('-').reverse().join('/')
+  function exams(s){
+    return Object.entries(calendarData).flatMap(([date,day])=>
+      (day.tasks||[]).filter(t=>t.subjectId===s.id && t.cat==='exam')
+        .map(t=>({date,event:t.examName,time:t.time,done:t.done})))
+      .sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time))
+  }
+  function nextExam(s){
+    const dates=exams(s).filter(e=>!e.done)
+    if(s.date)dates.push({date:s.date,event:s.event})
+    return dates.sort((a,b)=>a.date.localeCompare(b.date)).find(e=>e.date>=today())||dates.at(-1)||{}
+  }
+  function agenda(s){
+    const rows=exams(s)
+    return rows.length?'<section><h2>Exàmens del calendari</h2>'+rows.map(e=>
+      '<p>'+esc(e.event)+' · '+esc(pretty(e.date))+' '+esc(e.time||'')+(e.done?' ✓':'')+'</p>').join('')+'</section>':''
+  }
+  function planImport(input){
+    const fail=msg=>{throw new Error(msg)}
+    const str=(v,max=100)=>typeof v==='string'&&v.trim()&&v.trim().length<=max?v.trim():fail('Falta un nom o un text és massa llarg.')
+    const arr=v=>v===undefined?[]:Array.isArray(v)?v:fail('S’esperava una llista.')
+    if(input?.format!=='pomodoro-cozy-1'||!arr(input.assignatures).length)fail('Tria un fitxer d’assignatures de Pomodoro Cozy.')
+    const next=structuredClone(db), cal=structuredClone(calendarData), seen=new Set(), lines=[]
+    let count=0
+    for(const a of input.assignatures){
+      const name=str(a?.nom,60), id=normalize(name)
+      const matches=next.items.filter(s=>normalize(s.name)===id)
+      if(seen.has(id)||matches.length>1)fail('Nom repetit o ambigu: '+name)
+      seen.add(id)
+      const s=matches[0]||{id:uniqueId(),name,color:next.items.length%colors.length,topics:[],links:[],log:[]}
+      if(!matches.length)next.items.push(s)
+      let added=0
+      for(const t of arr(a.temari)){
+        const title=str(typeof t==='string'?t:t?.nom,160), group=t?.grup?str(t.grup,60):''
+        if(!s.topics.some(x=>normalize(x.name)===normalize(title)&&normalize(x.group)===normalize(group))){
+          s.topics.push({name:title,group,state:0});added++
+        }
+      }
+      if(a.notes && !s.notes)s.notes=str(a.notes,20000)
+      if(a.hores!==undefined){
+        if(!Number.isFinite(a.hores)||a.hores<=0||a.hores>9999)fail('Objectiu d’hores incorrecte: '+name)
+        if(!s.goal)s.goal=a.hores
+      }
+      const dates=[]
+      for(const e of arr(a.examens)){
+        const date=str(e?.data,10), time=e.hora?str(e.hora,5):'', event=str(e.nom??'Examen',80)
+        if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(Date.parse(date))||new Date(date).toISOString().slice(0,10)!==date)fail(name+' · Data incorrecta: '+date+'. Utilitza AAAA-MM-DD.')
+        if(time&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(time))fail(name+' · Hora incorrecta. Utilitza HH:MM.')
+        const code=normalize(event)
+        const found=Object.entries(cal).flatMap(([d,day])=>(day.tasks||[]).filter(t=>t.subjectId===s.id&&t.cat==='exam'&&normalize(t.examName)===code).map(task=>({d,task})))
+        const old=found[0]
+        if(seen.has(JSON.stringify([id,code])))fail(name+' · Posa noms diferents als exàmens, com Parcial 1 i Parcial 2.')
+        seen.add(JSON.stringify([id,code]))
+        const status=!old?'Nou':old.d===date&&old.task.time===time?'Ja hi és':'Canvi de data o hora'
+        if(old)cal[old.d].tasks=cal[old.d].tasks.filter(t=>t!==old.task)
+        const day=cal[date]??={tasks:[],note:''}
+        day.tasks.push({id:old?.task.id??uniqueId(),subjectId:s.id,examName:event,text:s.name+' · '+event,cat:'exam',time,done:old?.task.done??false})
+        dates.push('<p>'+esc(event)+' · '+pretty(date)+' '+time+' · '+status+'</p>')
+        count++
+      }
+      lines.push('<section><strong>'+esc(name)+' · '+(s.archived?'Arxivada':matches.length?'Existent':'Nova')+'</strong>'+added+' temes nous'+dates.join('')+'</section>')
+    }
+    return {next,cal,lines,count}
+  }
+  async function preview(file){
+    if(!file)return
+    try{
+      if(file.size>2000000)throw Error('El fitxer supera els 2 MB.')
+      const input=JSON.parse((await file.text()).replace(/^\uFEFF/,''))
+      if(!box.open||!$('planFile'))return
+      const {lines,count}=planImport(input)
+      $('backList').hidden=false
+      page.innerHTML='<h1>Revisa la importació</h1><p>'+lines.length+' assignatures · '+count+' exàmens. Es conserven les hores, les notes i el progrés. Els exàmens importats amb el mateix nom s’actualitzen.</p>'+lines.join('')+'<button class="primary" id="acceptPlan">Confirma la importació</button> '+action('cancelPlan','Cancel·la')
+      box.scrollTop=0
+      $('acceptPlan').onclick=()=>{
+        try{
+          const {next,cal}=planImport(input)
+          const prev=localStorage.getItem(key)
+          localStorage.setItem(key,JSON.stringify(next))
+          try{localStorage.setItem(CALENDAR_STORAGE_KEY,JSON.stringify(cal))}
+          catch(err){if(prev===null)localStorage.removeItem(key);else localStorage.setItem(key,prev);throw err}
+          calendarData=cal
+          db=next
+          updateTodayCalendarBadge()
+          archived=false
+          refresh();list();box.scrollTop=0
+          stamp('Importació completada')
+        }catch{alert('No s’ha pogut desar la importació. Comprova l’espai disponible.')}
+      }
+    }catch(err){alert(err instanceof SyntaxError?'El fitxer JSON no és vàlid.':err.message)}
+  }
+
+  function uniqueId(){return Array.from(crypto.getRandomValues(new Uint32Array(4))).join("-")}
+  function exam(subject){
+    const s=nextExam(subject)
     if(!s.date)return ''
     const now=new Date(), days=Math.round((Date.parse(s.date)-Date.UTC(now.getFullYear(),now.getMonth(),now.getDate()))/86400000)
     const when=days===0?'avui':days===1?'demà':days>1?'en '+days+' dies':'ja ha passat'
-    return '<small>◷ '+esc(s.event||'Examen')+' · '+when+'</small>'
+    return '<small>◷ '+esc(s.event||'Examen')+' · '+esc(pretty(s.date))+' '+esc(s.time||'')+' · '+when+'</small>'
   }
   function progress(s){
     const n=s.topics.length,k=s.topics.filter(t=>t.state===2).length
@@ -69,7 +165,7 @@ const school = (() => {
     const rows=items.map(s=>({...stats(s,week),s,c:colors[s.color]||colors[0]}))
     const total=rows.reduce((a,b)=>a+b.min,0)
     page.innerHTML=`
-      <div class="row"><h1>Les meves assignatures</h1>${action('new','＋ Nova assignatura','primary')}</div>
+      <div class="row"><h1>Les meves assignatures</h1><div class="row">${action('import','↑ Importa assignatures')} ${action('new','＋ Nova assignatura','primary')}</div><input hidden type="file" id="planFile" accept=".json,application/json"></div>
       <section><div class="row"><h2>${duration(total)} d’estudi</h2><div class="switch">${action('total','Total',week?'':'on')}${action('week','Aquesta setmana',week?'on':'')}</div></div>
       <div class="track split">${rows.map(r=>`<i style="background:${r.c};width:${100*r.min/(total||1)}%" title="${esc(r.s.name)}"></i>`).join('')}</div>
       <div class="legend">${rows.filter(r=>r.min).map(r=>`<span><b style="color:${r.c}">●</b> ${esc(r.s.name)} · ${Math.round(100*r.min/total)}%</span>`).join('')||'Els blocs d’estudi completats apareixeran aquí.'}</div></section>
@@ -104,8 +200,8 @@ const school = (() => {
     <div class="columns"><div>
     <section style="--tone:${colors[s.color]||colors[0]}" class="sheet"><div id="record">${record(s)}</div>
     ${field('goal','Objectiu total en hores','type="number" min="0" max="9999" step="0.25"')}
-    <div class="pair">${field('event','Pròxima fita','placeholder="Examen" maxlength="60"')}${field('date','Data','type="date"')}</div></section>
-    <section><h2>Temari</h2><p>Toca un tema per canviar-ne l’estat.</p><div id="topics"></div>
+    <div class="pair">${field('event','Fita manual','placeholder="Examen" maxlength="60"')}${field('date','Data','type="date"')}</div></section>
+    ${agenda(s)}<section><h2>Temari</h2><p>Toca un tema per canviar-ne l’estat.</p><div id="topics"></div>
     <form id="addTopic"><input name="group" list="groups" placeholder="Grup (p. ex. Parcial 1)" maxlength="60"><datalist id="groups"></datalist>
     <input required name="title" placeholder="Nom del tema" maxlength="160"><button>＋ Afegeix tema</button></form></section></div>
     <div><section><label><h2>Què entra / Notes</h2><textarea rows="7" data-field="notes" placeholder="Temes, criteris d’avaluació, recordatoris…">${esc(s.notes||'')}</textarea></label></section>
@@ -134,7 +230,7 @@ const school = (() => {
     save()
     if(k==='name'||f.name==='color')refresh()
   }
-  page.onchange=e=>{if(e.target.dataset.field==='name')e.target.value=current.name}
+  page.onchange=e=>{if(e.target.id==='planFile'){preview(e.target.files[0]);e.target.value='';return}if(e.target.dataset.field==='name')e.target.value=current.name}
   page.onsubmit=e=>{
     e.preventDefault()
     const form=e.target, data=new FormData(form), name=data.get('title').trim()
@@ -162,6 +258,8 @@ const school = (() => {
     if(!b)return
     const s=current,i=Number(b.parentElement.dataset.i),t=s?.topics[i]
     switch(b.dataset.act){
+      case 'import': $('planFile').click();return
+      case 'cancelPlan':list();return
       case 'new': create();break
       case 'open': detail(db.items[b.dataset.index]);box.scrollTop=0;break
       case 'week':case 'total':week=b.dataset.act==='week';list();break
